@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Access denied | Fergusson Junior College Certificate Portal{% endblock %}
+
+{% block content %}
+<section class="message-panel text-center mx-auto">
+    <p class="eyebrow">403 · Access denied</p>
+    <h1 class="h2 fw-bold">This area is not available to your account</h1>
+    <p class="text-secondary">Your account does not have the role required to view this page.</p>
+    <a class="btn btn-portal mt-2" href="{{ url_for('home') }}">Return home</a>
+</section>
+{% endblock %}

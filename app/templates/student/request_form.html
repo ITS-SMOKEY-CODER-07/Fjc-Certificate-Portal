@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}New Certificate Request | Fergusson Junior College Certificate Portal{% endblock %}
+
+{% block content %}
+<section class="student-page container py-4 py-md-5">
+    <a class="back-link" href="{{ url_for('student.dashboard') }}">← Back to dashboard</a>
+    <div class="request-form-card content-card mx-auto mt-3">
+        <p class="eyebrow mb-2">Student services</p>
+        <h1 class="h2 fw-bold">Request a Certificate</h1>
+        <p class="text-secondary mb-4">Provide the details for your certificate request. Your request will be submitted for review.</p>
+
+        <form method="post" novalidate>
+            {{ form.hidden_tag() }}
+            <div class="mb-3">
+                {{ form.certificate_type.label(class="form-label fw-semibold") }}
+                {{ form.certificate_type(class="form-select") }}
+                {% for error in form.certificate_type.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+                {{ form.purpose.label(class="form-label fw-semibold") }}
+                {{ form.purpose(class="form-control", maxlength="200", placeholder="e.g., Bank Account / Scholarship / Higher Studies") }}
+                <div class="form-text">Enter between 5 and 200 characters.</div>
+                {% for error in form.purpose.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+                {{ form.academic_year.label(class="form-label fw-semibold") }}
+                {{ form.academic_year(class="form-control", maxlength="20") }}
+                {% for error in form.academic_year.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-4">
+                {{ form.remarks.label(class="form-label fw-semibold") }}
+                {{ form.remarks(class="form-control", rows="4", maxlength="400", placeholder="Anything else the college should know?") }}
+                <div class="form-text">Optional, up to 400 characters.</div>
+                {% for error in form.remarks.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="d-flex flex-column-reverse flex-sm-row justify-content-end gap-2">
+                <a class="btn btn-light border" href="{{ url_for('student.dashboard') }}">Cancel</a>
+                {{ form.submit(class="btn btn-portal") }}
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

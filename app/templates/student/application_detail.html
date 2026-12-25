@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Request #{{ application.id }} | Fergusson Junior College Certificate Portal{% endblock %}
+
+{% block content %}
+<section class="student-page container py-4 py-md-5">
+    <a class="back-link" href="{{ url_for('student.dashboard') }}">← Back to dashboard</a>
+    <div class="content-card mt-3">
+        <div class="d-flex flex-column flex-sm-row justify-content-between gap-3">
+            <div>
+                <p class="eyebrow mb-2">Certificate request · #{{ application.id }}</p>
+                <h1 class="h2 fw-bold mb-1">{{ certificate_type_label }}</h1>
+                <p class="text-secondary mb-0">Submitted {{ application.submitted_at.strftime("%d %B %Y at %I:%M %p") }}</p>
+            </div>
+            <div>
+                <span class="status-badge status-{{ application.status|lower|replace(' ', '-') }}">{{ application.status }}</span>
+            </div>
+        </div>
+
+        <hr class="my-4">
+
+        {% if issued_certificate %}
+            <div class="issued-certificate-card mb-4">
+                <div>
+                    <span class="profile-field-label">Certificate ID</span>
+                    <strong class="certificate-id">{{ issued_certificate.certificate_id }}</strong>
+                </div>
+                <a class="btn btn-portal" href="{{ url_for('certificates.download_certificate', cert_id=issued_certificate.id) }}">Download PDF</a>
+            </div>
+        {% endif %}
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <dl class="detail-list">
+                    <dt>Purpose</dt>
+                    <dd>{{ application.form_data.get("purpose", "—") }}</dd>
+                    <dt>Academic year</dt>
+                    <dd>{{ application.form_data.get("academic_year", "—") }}</dd>
+                    <dt>Additional remarks</dt>
+                    <dd>{{ application.form_data.get("remarks") or "No additional remarks." }}</dd>
+                </dl>
+            </div>
+            <div class="col-md-6">
+                <h2 class="h5 fw-bold mb-3">Request timeline</h2>
+                {% set status = application.status %}
+                {% set is_final = status in ["Approved", "Ready", "Rejected", "Active"] %}
+                {% set is_issued = status in ["Approved", "Ready", "Active"] %}
+                <ol class="status-timeline">
+                    <li class="timeline-step is-complete">
+                        <span class="timeline-dot"></span>
+                        <div><strong>Submitted</strong><small>Request received</small></div>
+                    </li>
+                    <li class="timeline-step {% if status in ['Pending', 'Under Review'] %}is-current{% elif is_final %}is-complete{% endif %}">
+                        <span class="timeline-dot"></span>
+                        <div><strong>Faculty Review</strong><small>{% if status == "Under Review" %}Review in progress{% else %}Request review{% endif %}</small></div>
+                    </li>
+                    <li class="timeline-step {% if is_issued %}is-current{% elif status == 'Rejected' %}is-skipped{% endif %}">
+                        <span class="timeline-dot"></span>
+                        <div><strong>Issued</strong><small>{% if is_issued %}Certificate issued{% elif status == "Rejected" %}Not issued{% else %}After approval{% endif %}</small></div>
+                    </li>
+                </ol>
+            </div>
+        </div>
+
+        {% if application.review_note %}
+            <div class="review-note mt-3">
+                <h2 class="h6 fw-bold">Review note</h2>
+                <p class="mb-0">{{ application.review_note }}</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

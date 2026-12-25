@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Certificate Registry | Fergusson Junior College Certificate Portal{% endblock %}
+
+{% block content %}
+<section class="staff-page container py-4 py-md-5">
+    <div class="page-heading mb-4">
+        <div>
+            <p class="eyebrow mb-2">Administration</p>
+            <h1 class="h2 fw-bold mb-1">Certificate Registry</h1>
+            <p class="text-secondary mb-0">Search issued certificates and manage their validity.</p>
+        </div>
+    </div>
+
+    <section class="content-card">
+        <form method="get" class="row g-2 mb-4">
+            <div class="col-sm">
+                <label class="visually-hidden" for="certificate-search">Certificate ID</label>
+                <input class="form-control" id="certificate-search" name="q" value="{{ search }}" placeholder="Search by Certificate ID">
+            </div>
+            <div class="col-sm-auto">
+                <button class="btn btn-portal" type="submit">Search</button>
+                {% if search %}<a class="btn btn-outline-secondary" href="{{ url_for('admin.certificates') }}">Clear</a>{% endif %}
+            </div>
+        </form>
+
+        {% if issued_certificates %}
+            <div class="table-responsive">
+                <table class="table align-middle request-table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Certificate ID</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Issue Date</th>
+                            <th scope="col">Student</th>
+                            <th scope="col">PDF</th>
+                            <th scope="col"><span class="visually-hidden">Revoke</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for certificate, application, student in issued_certificates %}
+                            <tr>
+                                <td class="fw-semibold">{{ certificate.certificate_id }}</td>
+                                <td>
+                                    {% if certificate.status == "Active" %}
+                                        <span class="badge text-bg-success">Active</span>
+                                    {% else %}
+                                        <span class="badge text-bg-danger">{{ certificate.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ certificate.issue_date.strftime("%d %b %Y") }}</td>
+                                <td>{{ student.full_name }}</td>
+                                <td>
+                                    {% if certificate.pdf_path and certificate.status == "Active" %}
+                                        <a href="{{ url_for('certificates.download_certificate', cert_id=certificate.id) }}">Download PDF</a>
+                                    {% else %}
+                                        <span class="text-secondary">{% if certificate.status == "Revoked" %}Revoked{% else %}Unavailable{% endif %}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    {% if certificate.status == "Active" %}
+                                        <form method="post" action="{{ url_for('admin.revoke_certificate', cert_id=certificate.id) }}" onsubmit="return confirm('Revoke this certificate? This cannot be undone.');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <label class="visually-hidden" for="reason-{{ certificate.id }}">Revocation reason</label>
+                                            <input class="form-control form-control-sm mb-2" id="reason-{{ certificate.id }}" name="reason" maxlength="1000" placeholder="Reason required" required>
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Revoke</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h2 class="h5 fw-bold">No certificates found</h2>
+                <p class="text-secondary mb-0">{% if search %}Try a different Certificate ID.{% else %}Issued certificates will appear here.{% endif %}</p>
+            </div>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

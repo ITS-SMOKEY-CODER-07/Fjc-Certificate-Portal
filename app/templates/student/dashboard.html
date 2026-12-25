@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard | Fergusson Junior College Certificate Portal{% endblock %}
+
+{% block content %}
+<section class="student-page container py-4 py-md-5">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <p class="eyebrow mb-2">Student workspace</p>
+            <h1 class="h2 fw-bold mb-1">Welcome, {{ current_user.student.full_name }}</h1>
+            <p class="text-secondary mb-0">{{ current_user.student.course_class }} · {{ current_user.student.academic_year }}</p>
+        </div>
+        <a class="btn btn-portal" href="{{ url_for('student.request_certificate') }}">+ Request New Certificate</a>
+    </div>
+
+    <section class="profile-card mb-4">
+        <div class="profile-avatar" aria-hidden="true">{{ current_user.student.full_name[:1]|upper }}</div>
+        <div class="profile-details">
+            <span class="profile-label">Student Profile</span>
+            <div class="row g-3 mt-1">
+                <div class="col-6 col-lg-3">
+                    <span class="profile-field-label">Name</span>
+                    <strong>{{ current_user.student.full_name }}</strong>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <span class="profile-field-label">Enrollment No.</span>
+                    <strong>{{ current_user.student.enrollment_no }}</strong>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <span class="profile-field-label">Class</span>
+                    <strong>{{ current_user.student.course_class }}</strong>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <span class="profile-field-label">Academic Year</span>
+                    <strong>{{ current_user.student.academic_year }}</strong>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <article class="stat-card h-100">
+                <span class="stat-label">Total Requests</span>
+                <strong class="stat-value">{{ totals.total }}</strong>
+            </article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="stat-card h-100">
+                <span class="stat-label">Pending</span>
+                <strong class="stat-value">{{ totals.pending }}</strong>
+            </article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="stat-card h-100">
+                <span class="stat-label">Approved / Ready</span>
+                <strong class="stat-value">{{ totals.approved }}</strong>
+            </article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="stat-card h-100">
+                <span class="stat-label">Rejected</span>
+                <strong class="stat-value">{{ totals.rejected }}</strong>
+            </article>
+        </div>
+    </div>
+
+    <section class="content-card">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <p class="eyebrow mb-1">Your activity</p>
+                <h2 class="h4 fw-bold mb-0">Recent Requests</h2>
+            </div>
+            <span class="text-secondary small">Showing your latest requests</span>
+        </div>
+
+        {% if applications %}
+            <div class="table-responsive">
+                <table class="table align-middle request-table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Request ID</th>
+                            <th scope="col">Certificate Type</th>
+                            <th scope="col">Purpose</th>
+                            <th scope="col">Submitted Date</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Certificate</th>
+                            <th scope="col"><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for application in applications %}
+                            <tr>
+                                <td class="fw-semibold">#{{ application.id }}</td>
+                                <td>{{ certificate_type_labels.get(application.certificate_type, application.certificate_type) }}</td>
+                                <td>{{ application.form_data.get("purpose", "") }}</td>
+                                <td>{{ application.submitted_at.strftime("%d %b %Y") }}</td>
+                                <td>
+                                    <span class="status-badge status-{{ application.status|lower|replace(' ', '-') }}">{{ application.status }}</span>
+                                </td>
+                                <td>
+                                    {% set certificate = issued_certificates.get(application.id) %}
+                                    {% if certificate %}
+                                        <code class="certificate-id">{{ certificate.certificate_id }}</code>
+                                        <a class="btn btn-sm btn-outline-portal mt-1" href="{{ url_for('certificates.download_certificate', cert_id=certificate.id) }}">Download PDF</a>
+                                    {% else %}
+                                        <span class="text-secondary">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-portal" href="{{ url_for('student.application_detail', app_id=application.id) }}">View</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-state-mark" aria-hidden="true">+</span>
+                <h3 class="h5 fw-bold">No certificate requests yet</h3>
+                <p class="text-secondary">When you submit a request, its status and details will appear here.</p>
+                <a class="btn btn-portal" href="{{ url_for('student.request_certificate') }}">Request your first certificate</a>
+            </div>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

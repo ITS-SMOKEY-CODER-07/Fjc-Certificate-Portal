@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Logs | Fergusson Junior College Certificate Portal{% endblock %}
+
+{% block content %}
+<section class="staff-page container py-4 py-md-5">
+    <div class="page-heading mb-4">
+        <div>
+            <p class="eyebrow mb-2">Administration</p>
+            <h1 class="h2 fw-bold mb-1">Audit Logs</h1>
+            <p class="text-secondary mb-0">The latest 50 recorded system actions.</p>
+        </div>
+    </div>
+
+    <section class="content-card">
+        {% if latest_events %}
+            <div class="table-responsive">
+                <table class="table align-middle request-table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Timestamp (UTC)</th>
+                            <th scope="col">User Email / Role</th>
+                            <th scope="col">Action</th>
+                            <th scope="col">Target</th>
+                            <th scope="col">Outcome</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event, user in latest_events %}
+                            <tr>
+                                <td>{{ event.timestamp.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+                                <td>
+                                    {% if user %}
+                                        {{ user.email }} <span class="text-secondary">/ {{ user.role|capitalize }}</span>
+                                    {% else %}
+                                        <span class="text-secondary">System / —</span>
+                                    {% endif %}
+                                </td>
+                                <td class="fw-semibold">{{ event.action }}</td>
+                                <td>{{ event.target_type }} #{{ event.target_id }}</td>
+                                <td>
+                                    {% if event.outcome == "success" %}
+                                        <span class="badge text-bg-success">{{ event.outcome|capitalize }}</span>
+                                    {% elif event.outcome == "denied" %}
+                                        <span class="badge text-bg-warning">{{ event.outcome|capitalize }}</span>
+                                    {% else %}
+                                        <span class="badge text-bg-danger">{{ event.outcome|capitalize }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h2 class="h5 fw-bold">No audit events yet</h2>
+                <p class="text-secondary mb-0">System actions will appear here as they are recorded.</p>
+            </div>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

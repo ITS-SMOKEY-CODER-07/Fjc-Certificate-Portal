@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Home | Fergusson Junior College Certificate Portal{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+    <div class="container hero-content">
+        <div class="hero-copy">
+            <p class="eyebrow mb-3">Fergusson Junior College · Student Services</p>
+            <h1>Online Campus Certificate Portal</h1>
+            <p class="hero-subtitle">Fast, Paperless &amp; Verifiable</p>
+            <p class="hero-description">A simple digital starting point for campus certificate services, built for students and college staff.</p>
+            <div class="d-flex flex-column flex-sm-row gap-3 mt-4">
+                {% if current_user.is_authenticated and current_user.role == "student" %}
+                    <a class="btn btn-portal btn-lg" href="{{ url_for('student.request_certificate') }}">Request a Certificate</a>
+                {% elif current_user.is_authenticated and current_user.role == "faculty" %}
+                    <a class="btn btn-portal btn-lg" href="{{ url_for('faculty.dashboard') }}">Dashboard</a>
+                {% elif current_user.is_authenticated and current_user.role == "admin" %}
+                    <a class="btn btn-portal btn-lg" href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+                {% else %}
+                    <a class="btn btn-portal btn-lg" href="{{ url_for('auth.login') }}">Login</a>
+                {% endif %}
+                <a class="btn btn-outline-portal btn-lg" href="{{ url_for('verification.verify') }}">Verify a Certificate</a>
+            </div>
+            <p class="hero-trust-note mt-4 mb-0">A secure, student-focused digital service for Fergusson Junior College.</p>
+        </div>
+        <div class="hero-mark" aria-hidden="true">
+            <div class="hero-mark-inner">
+                <span class="hero-mark-caption">CAMPUS</span>
+                <span class="hero-mark-title">CERTIFICATE<br>PORTAL</span>
+                <span class="hero-mark-rule"></span>
+                <span class="hero-mark-caption">DIGITAL STUDENT SERVICES</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="how-section">
+    <div class="container">
+        <div class="section-heading text-center">
+            <p class="eyebrow mb-2">A clear process</p>
+            <h2>How It Works</h2>
+        </div>
+        <div class="row g-4 mt-2">
+            <div class="col-md-4">
+                <article class="step-card h-100">
+                    <span class="step-number">01</span>
+                    <h3>Submit Request</h3>
+                    <p>Create an account and prepare your certificate request through the portal.</p>
+                </article>
+            </div>
+            <div class="col-md-4">
+                <article class="step-card h-100">
+                    <span class="step-number">02</span>
+                    <h3>Faculty Approval</h3>
+                    <p>College faculty review requests and confirm the required details.</p>
+                </article>
+            </div>
+            <div class="col-md-4">
+                <article class="step-card h-100">
+                    <span class="step-number">03</span>
+                    <h3>Download &amp; Verify</h3>
+                    <p>Approved certificates can be downloaded and their details verified.</p>
+                </article>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

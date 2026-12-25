@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Review Request #{{ application.id }} | Fergusson Junior College Certificate Portal{% endblock %}
+
+{% block content %}
+<section class="staff-page container py-4 py-md-5">
+    <a class="back-link" href="{{ url_for('faculty.dashboard') }}">← Back to review queue</a>
+
+    <div class="review-layout mt-3">
+        <section class="content-card">
+            <div class="d-flex flex-column flex-sm-row justify-content-between gap-3 mb-4">
+                <div>
+                    <p class="eyebrow mb-2">Application #{{ application.id }}</p>
+                    <h1 class="h2 fw-bold mb-1">{{ certificate_type_label }}</h1>
+                    <p class="text-secondary mb-0">Submitted {{ application.submitted_at.strftime("%d %B %Y at %I:%M %p") }}</p>
+                </div>
+                <span class="status-badge status-{{ application.status|lower|replace(' ', '-') }}">{{ application.status }}</span>
+            </div>
+
+            <h2 class="h5 fw-bold mb-3">Student Profile</h2>
+            <div class="review-profile-grid mb-4">
+                <div><span>Name</span><strong>{{ student.full_name }}</strong></div>
+                <div><span>Enrollment No.</span><strong>{{ student.enrollment_no }}</strong></div>
+                <div><span>Class</span><strong>{{ student.course_class }}</strong></div>
+                <div><span>Academic Year</span><strong>{{ student.academic_year }}</strong></div>
+                <div><span>Email</span><strong>{{ user.email }}</strong></div>
+            </div>
+
+            <hr>
+
+            <h2 class="h5 fw-bold mb-3">Request Details</h2>
+            <dl class="detail-list">
+                <dt>Purpose</dt>
+                <dd>{{ form_data.get("purpose", "—") }}</dd>
+                <dt>Academic year for this request</dt>
+                <dd>{{ form_data.get("academic_year", "—") }}</dd>
+                <dt>Student remarks</dt>
+                <dd>{{ form_data.get("remarks") or "No additional remarks." }}</dd>
+            </dl>
+
+            {% if certificate and certificate.status == "Active" %}
+                <div class="issued-certificate-card mt-4">
+                    <div>
+                        <span class="profile-field-label">Certificate ID</span>
+                        <strong class="certificate-id">{{ certificate.certificate_id }}</strong>
+                    </div>
+                    <a class="btn btn-portal" href="{{ url_for('certificates.download_certificate', cert_id=certificate.id) }}">Download PDF</a>
+                </div>
+            {% endif %}
+
+            {% if application.review_note %}
+                <div class="review-note mt-3">
+                    <h3 class="h6 fw-bold">Previous review note</h3>
+                    <p class="mb-0">{{ application.review_note }}</p>
+                </div>
+            {% endif %}
+        </section>
+
+        <aside class="review-actions content-card">
+            {% if certificate and certificate.status == "Active" %}
+                <p class="eyebrow mb-2">Issued</p>
+                <h2 class="h5 fw-bold">Certificate ready</h2>
+                <p class="small text-secondary mb-0">This application already has an active certificate.</p>
+            {% else %}
+            <p class="eyebrow mb-2">Decision</p>
+            <h2 class="h5 fw-bold">Review this request</h2>
+            <p class="small text-secondary">Record an approval or provide a reason if rejecting this request.</p>
+
+            <form method="post" action="{{ url_for('faculty.approve_application', app_id=application.id) }}" class="decision-form">
+                {{ review_form.hidden_tag() }}
+                <label class="form-label fw-semibold" for="approve-review-note">Review note (optional)</label>
+                {{ review_form.review_note(class="form-control", id="approve-review-note", rows="3", maxlength="1000", placeholder="Optional note for the student") }}
+                {% for error in review_form.review_note.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+                <button class="btn btn-approve w-100 mt-3" type="submit">Approve Request</button>
+            </form>
+
+            <hr class="my-4">
+
+            <form method="post" action="{{ url_for('faculty.reject_application', app_id=application.id) }}" class="decision-form">
+                {{ review_form.hidden_tag() }}
+                <label class="form-label fw-semibold" for="reject-review-note">Rejection reason <span class="text-danger">*</span></label>
+                {{ review_form.review_note(class="form-control", id="reject-review-note", rows="3", maxlength="1000", required=true, placeholder="A rejection reason is required") }}
+                <button class="btn btn-reject w-100 mt-3" type="submit">Reject Request</button>
+            </form>
+            {% endif %}
+        </aside>
+    </div>
+</section>
+{% endblock %}
