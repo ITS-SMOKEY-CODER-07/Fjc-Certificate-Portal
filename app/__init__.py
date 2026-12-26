@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from flask import Flask, render_template
 from flask_login import LoginManager
 from flask_migrate import Migrate
@@ -27,15 +25,6 @@ def load_user(user_id):
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
-    image_folder = Path(app.static_folder) / "images"
-    logo_png = image_folder / "des_logo.png"
-    logo_jpg = image_folder / "des_logo.jpg"
-    if logo_png.is_file():
-        app.jinja_env.globals["institution_logo"] = "images/des_logo.png"
-    elif logo_jpg.is_file():
-        app.jinja_env.globals["institution_logo"] = "images/des_logo.jpg"
-    else:
-        app.jinja_env.globals["institution_logo"] = "images/des_crest.svg"
 
     db.init_app(app)
     migrate.init_app(app, db)

@@ -70,23 +70,16 @@ main {
 }
 
 .institutional-crest-badge {
-    align-items: center;
     background: #fff;
     border: 1px solid rgb(255 255 255 / 80%);
-    border-radius: 0.65rem;
+    border-radius: 6px;
     box-shadow: 0 3px 12px rgb(0 0 0 / 12%);
-    display: inline-flex;
-    flex: 0 0 58px;
-    height: 62px;
-    justify-content: center;
-    padding: 0.25rem;
-}
-
-.institutional-crest {
     display: block;
-    height: 100%;
+    flex: 0 0 44px;
+    height: 44px;
     object-fit: contain;
-    width: 100%;
+    padding: 3px;
+    width: 44px;
 }
 
 .institutional-title {
@@ -1133,12 +1126,6 @@ a:hover {
     .institutional-brand {
         gap: 0.55rem;
         margin-right: 0;
-    }
-
-    .institutional-crest-badge {
-        flex-basis: 44px;
-        height: 52px;
-        width: 44px;
     }
 
     .institutional-subtitle {
