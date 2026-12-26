@@ -6,30 +6,59 @@
 <section class="hero-section">
     <div class="container hero-content">
         <div class="hero-copy">
-            <p class="eyebrow mb-3">Fergusson Junior College · Student Services</p>
-            <h1>Online Campus Certificate Portal</h1>
-            <p class="hero-subtitle">Fast, Paperless &amp; Verifiable</p>
-            <p class="hero-description">A simple digital starting point for campus certificate services, built for students and college staff.</p>
+            <p class="eyebrow mb-3">Campus Certificate Portal</p>
+            <h1>Secure, Paperless Certificate Request &amp; Verification</h1>
+            <p class="hero-description">Request college certificates online, follow their progress, and verify issued documents securely from anywhere.</p>
             <div class="d-flex flex-column flex-sm-row gap-3 mt-4">
                 {% if current_user.is_authenticated and current_user.role == "student" %}
-                    <a class="btn btn-portal btn-lg" href="{{ url_for('student.request_certificate') }}">Request a Certificate</a>
+                    <a class="btn btn-portal btn-lg" href="{{ url_for('student.request_certificate') }}">Request Certificate</a>
                 {% elif current_user.is_authenticated and current_user.role == "faculty" %}
                     <a class="btn btn-portal btn-lg" href="{{ url_for('faculty.dashboard') }}">Dashboard</a>
                 {% elif current_user.is_authenticated and current_user.role == "admin" %}
                     <a class="btn btn-portal btn-lg" href="{{ url_for('admin.dashboard') }}">Dashboard</a>
                 {% else %}
-                    <a class="btn btn-portal btn-lg" href="{{ url_for('auth.login') }}">Login</a>
+                    <a class="btn btn-portal btn-lg" href="{{ url_for('auth.register') }}">Request Certificate</a>
                 {% endif %}
-                <a class="btn btn-outline-portal btn-lg" href="{{ url_for('verification.verify') }}">Verify a Certificate</a>
+                <a class="btn btn-hero-verify btn-lg" href="{{ url_for('verification.verify') }}" aria-label="Verify a Certificate ID">Verify Certificate ID</a>
             </div>
-            <p class="hero-trust-note mt-4 mb-0">A secure, student-focused digital service for Fergusson Junior College.</p>
+            <p class="hero-trust-note mt-4 mb-0">A trusted digital service from Fergusson Junior College, Pune.</p>
         </div>
-        <div class="hero-mark" aria-hidden="true">
-            <div class="hero-mark-inner">
-                <span class="hero-mark-caption">CAMPUS</span>
-                <span class="hero-mark-title">CERTIFICATE<br>PORTAL</span>
-                <span class="hero-mark-rule"></span>
-                <span class="hero-mark-caption">DIGITAL STUDENT SERVICES</span>
+        <div class="quick-verification-card">
+            <div class="quick-verification-heading">
+                <span class="quick-verification-icon"><i class="bi bi-patch-check" aria-hidden="true"></i></span>
+                <div>
+                    <p class="eyebrow mb-1">Public service</p>
+                    <h2>Quick Verification</h2>
+                </div>
+            </div>
+            <p class="quick-verification-description">Check the authenticity and current status of a Fergusson Junior College certificate.</p>
+            <form method="get" action="{{ url_for('verification.verify') }}">
+                <label class="form-label fw-semibold" for="quick-certificate-id">Certificate ID</label>
+                <input class="form-control form-control-lg" id="quick-certificate-id" name="certificate_id" type="text" placeholder="Enter Certificate ID (e.g., FJC/2026/TC/0001)" maxlength="100" autocomplete="off" spellcheck="false" required>
+                <button class="btn btn-portal btn-lg w-100 mt-3" type="submit">Verify Now</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="stats-strip" aria-label="Portal highlights">
+    <div class="container">
+        <div class="stats-strip-grid">
+            <div class="stats-strip-item">
+                <strong>{{ issued_certificate_count() }}</strong>
+                <span>Certificates Issued</span>
+            </div>
+            <div class="stats-strip-item">
+                <strong>Faculty-led</strong>
+                <span>Turnaround</span>
+            </div>
+            <div class="stats-strip-item">
+                <strong>24/7</strong>
+                <span>Verifiable</span>
+            </div>
+            <div class="stats-strip-item">
+                <strong>Digital</strong>
+                <span>Paperless</span>
             </div>
         </div>
     </div>
@@ -38,29 +67,40 @@
 <section class="how-section">
     <div class="container">
         <div class="section-heading text-center">
-            <p class="eyebrow mb-2">A clear process</p>
+            <p class="eyebrow mb-2">Simple and secure</p>
             <h2>How It Works</h2>
         </div>
         <div class="row g-4 mt-2">
-            <div class="col-md-4">
+            <div class="col-sm-6 col-xl-3">
                 <article class="step-card h-100">
+                    <span class="step-icon"><i class="bi bi-file-earmark-person" aria-hidden="true"></i></span>
                     <span class="step-number">01</span>
-                    <h3>Submit Request</h3>
-                    <p>Create an account and prepare your certificate request through the portal.</p>
+                    <h3>Student Application</h3>
+                    <p>Submit your certificate request and follow its progress from your dashboard.</p>
                 </article>
             </div>
-            <div class="col-md-4">
+            <div class="col-sm-6 col-xl-3">
                 <article class="step-card h-100">
+                    <span class="step-icon"><i class="bi bi-clipboard2-check" aria-hidden="true"></i></span>
                     <span class="step-number">02</span>
-                    <h3>Faculty Approval</h3>
-                    <p>College faculty review requests and confirm the required details.</p>
+                    <h3>Faculty Review</h3>
+                    <p>Faculty members review applications and confirm the submitted details.</p>
                 </article>
             </div>
-            <div class="col-md-4">
+            <div class="col-sm-6 col-xl-3">
                 <article class="step-card h-100">
+                    <span class="step-icon"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i></span>
                     <span class="step-number">03</span>
-                    <h3>Download &amp; Verify</h3>
-                    <p>Approved certificates can be downloaded and their details verified.</p>
+                    <h3>Digital PDF Issuance</h3>
+                    <p>Approved certificates are issued as downloadable digital PDFs.</p>
+                </article>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <article class="step-card h-100">
+                    <span class="step-icon"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+                    <span class="step-number">04</span>
+                    <h3>Public Verification</h3>
+                    <p>Anyone can check an issued certificate using its unique Certificate ID.</p>
                 </article>
             </div>
         </div>

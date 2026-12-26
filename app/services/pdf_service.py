@@ -16,9 +16,9 @@ from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer,
 from app.forms.student_forms import CERTIFICATE_TYPE_LABELS
 
 MAROON = colors.HexColor("#6b1d2f")
-NAVY = colors.HexColor("#132a4a")
+NAVY = colors.HexColor("#6b1d2f")
 GOLD = colors.HexColor("#c9a227")
-INK = colors.HexColor("#293746")
+INK = colors.HexColor("#1f1a1b")
 MUTED = colors.HexColor("#5e6b78")
 
 

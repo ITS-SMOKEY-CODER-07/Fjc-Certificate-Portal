@@ -88,6 +88,7 @@ class PublicVerificationTests(unittest.TestCase):
         self.assertEqual(home.status_code, 200)
         self.assertIn(b'href="/verify"', home.data)
         self.assertIn(b"Verify a Certificate", home.data)
+        self.assertIn(b"<strong>5</strong>", home.data)
 
     def test_active_result_shows_only_approved_public_fields(self):
         response = self.client.post(

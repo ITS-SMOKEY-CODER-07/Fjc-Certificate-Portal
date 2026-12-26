@@ -27,10 +27,15 @@ def load_user(user_id):
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
-    logo_override = Path(app.static_folder) / "images" / "des_logo.png"
-    app.jinja_env.globals["institution_logo"] = (
-        "images/des_logo.png" if logo_override.is_file() else "images/des_crest.svg"
-    )
+    image_folder = Path(app.static_folder) / "images"
+    logo_png = image_folder / "des_logo.png"
+    logo_jpg = image_folder / "des_logo.jpg"
+    if logo_png.is_file():
+        app.jinja_env.globals["institution_logo"] = "images/des_logo.png"
+    elif logo_jpg.is_file():
+        app.jinja_env.globals["institution_logo"] = "images/des_logo.jpg"
+    else:
+        app.jinja_env.globals["institution_logo"] = "images/des_crest.svg"
 
     db.init_app(app)
     migrate.init_app(app, db)
@@ -39,6 +44,13 @@ def create_app(config_class=Config):
 
     with app.app_context():
         from app import models  # noqa: F401
+
+        def issued_certificate_count():
+            from app.models import Certificate
+
+            return db.session.query(Certificate.id).count()
+
+        app.jinja_env.globals["issued_certificate_count"] = issued_certificate_count
 
         @event.listens_for(db.engine, "connect")
         def enable_sqlite_foreign_keys(connection, _connection_record):
