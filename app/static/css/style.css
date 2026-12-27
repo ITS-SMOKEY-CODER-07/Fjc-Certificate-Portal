@@ -17,6 +17,7 @@
 
 body {
     min-height: 100vh;
+    overflow-x: hidden;
     background: var(--portal-background);
     color: var(--portal-ink);
     display: flex;
@@ -560,6 +561,12 @@ a:hover {
     color: #145b35;
 }
 
+.verification-result.is-expired {
+    background: #fff9e8;
+    border-color: #e5d293;
+    color: #735400;
+}
+
 .verification-result.is-revoked {
     background: #fff3f3;
     border-color: #e2b2b7;
@@ -1097,6 +1104,218 @@ a:hover {
 }
 
 @media (max-width: 991.98px) {
+    .staff-page .row.g-3.mb-4 > [class*="col-"],
+    .student-page .row.g-3.mb-4 > [class*="col-"] {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .institutional-brand {
+        flex: 1 1 auto;
+        max-width: calc(100% - 58px);
+        min-width: 0;
+    }
+
+    .institutional-title {
+        min-width: 0;
+    }
+
+    .institutional-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .portal-navbar .navbar-toggler {
+        flex: 0 0 auto;
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    .portal-navbar .navbar-collapse {
+        flex-basis: 100%;
+    }
+
+    .portal-navbar .navbar-nav {
+        align-items: stretch !important;
+        padding-top: 0.5rem;
+    }
+
+    .portal-navbar .nav-link,
+    .portal-navbar .nav-logout,
+    .portal-navbar .btn-nav-register {
+        align-items: center;
+        display: flex;
+        min-height: 44px;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    .portal-navbar .navbar-nav form {
+        width: 100%;
+    }
+}
+
+@media (max-width: 639.98px) {
+    .table-responsive {
+        -webkit-overflow-scrolling: touch;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+    }
+
+    .table-responsive > .table {
+        min-width: 640px;
+        width: max-content;
+    }
+
+    .table-responsive::after {
+        color: #756c6e;
+        content: "Swipe horizontally to see all columns";
+        display: block;
+        font-size: 0.75rem;
+        padding: 0.45rem 0 0;
+        text-align: right;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .institutional-crest-badge {
+        flex-basis: 36px;
+        height: 36px;
+        width: 36px;
+    }
+
+    .institutional-brand {
+        gap: 0.5rem;
+    }
+
+    .institutional-subtitle,
+    .institutional-campus-subtitle {
+        display: none;
+    }
+
+    .institutional-name {
+        font-size: 0.8rem;
+    }
+
+    .staff-page .row.g-3.mb-4 > [class*="col-"],
+    .student-page .row.g-3.mb-4 > [class*="col-"] {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    .hero-content {
+        gap: 1.75rem;
+        padding-bottom: 2rem;
+        padding-top: 2rem;
+    }
+
+    .hero-copy h1 {
+        font-size: clamp(1.85rem, 9vw, 2.6rem);
+        overflow-wrap: anywhere;
+    }
+
+    .hero-copy .d-flex > .btn,
+    .verification-card .input-group > .btn,
+    .content-card form > .btn,
+    .request-form-card form > .btn {
+        width: 100%;
+    }
+
+    .quick-verification-card,
+    .verification-card,
+    .content-card,
+    .auth-card,
+    .message-panel {
+        padding: 16px;
+    }
+
+    .verification-card {
+        margin: 1rem auto;
+    }
+
+    .verification-card .input-group {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .verification-card .input-group > .form-control,
+    .verification-card .input-group > .btn {
+        border-radius: 0.55rem !important;
+        min-height: 44px;
+        width: 100%;
+    }
+
+    .verification-card .input-group > .btn {
+        margin-top: 0.5rem;
+    }
+
+    .verification-result,
+    .verification-integrity,
+    .verification-detail-grid dd,
+    .certificate-id {
+        overflow-wrap: anywhere;
+        word-break: break-all;
+    }
+
+    .verification-detail-grid {
+        gap: 0.85rem;
+    }
+
+    .stats-strip-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filter-pills {
+        overflow-x: auto;
+        padding-bottom: 0.35rem;
+        width: 100%;
+    }
+
+    .filter-pill {
+        flex: 0 0 auto;
+        min-height: 44px;
+    }
+
+    .form-control,
+    .form-select,
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+        min-height: 44px;
+    }
+
+    input[type="file"].form-control {
+        height: auto;
+        min-height: 52px;
+        padding: 0.55rem;
+    }
+
+    .btn,
+    button {
+        min-height: 44px;
+    }
+
+    .btn-sm {
+        align-items: center;
+        display: inline-flex;
+        justify-content: center;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .row.g-3 > [class*="col-"] {
+        width: 100%;
+    }
+
+    .how-section {
+        padding: 2.5rem 0;
+    }
+}
+
+@media (max-width: 991.98px) {
     .hero-content {
         grid-template-columns: 1fr;
         min-height: 0;
@@ -1178,11 +1397,17 @@ a:hover {
     }
 
     .hero-copy h1 {
-        font-size: clamp(2.1rem, 10vw, 3rem);
+        font-size: clamp(1.85rem, 9vw, 2.6rem);
     }
 
     .quick-verification-card {
-        padding: 1.35rem;
+        padding: 16px;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .institutional-brand {
+        max-width: calc(100% - 58px);
     }
 }
 
