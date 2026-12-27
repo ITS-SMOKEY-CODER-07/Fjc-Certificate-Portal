@@ -1,10 +1,11 @@
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
+from pathlib import Path
 from flask_login import current_user, login_required
 from sqlalchemy import func, select
 
 from app import db
 from app.forms.student_forms import CERTIFICATE_TYPE_LABELS
-from app.models import Application, AuditLog, Certificate, Student, User
+from app.models import Application, ApplicationDocument, AuditLog, Certificate, Student, User
 from app.services.audit_service import log_event
 from app.utils.decorators import role_required
 
@@ -68,6 +69,37 @@ def certificates():
         issued_certificates=issued_certificates,
         search=search,
     )
+
+
+@admin.post("/applications/<int:app_id>/purge-documents")
+@login_required
+@role_required("admin")
+def purge_application_documents(app_id):
+    application = db.session.get(Application, app_id)
+    if application is None:
+        abort(404)
+    if application.status not in {"Approved", "Rejected", "Active"}:
+        flash("Raw proof files can only be purged after finalization.", "danger")
+        return redirect(url_for("admin.certificates"))
+    documents = db.session.scalars(
+        select(ApplicationDocument).where(ApplicationDocument.application_id == app_id)
+    ).all()
+    folder = Path(current_app.config["APPLICATION_UPLOADS_FOLDER"])
+    for document in documents:
+        try:
+            (folder / document.stored_filename).unlink()
+        except FileNotFoundError:
+            pass
+        db.session.delete(document)
+    db.session.commit()
+    log_event(
+        current_user.id,
+        "APPLICATION_DOCUMENTS_PURGED",
+        "application",
+        application.id,
+    )
+    flash("Raw uploaded proof files were purged; the audit record remains.", "success")
+    return redirect(url_for("admin.certificates"))
 
 
 @admin.post("/certificates/<int:cert_id>/revoke")

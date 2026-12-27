@@ -18,6 +18,7 @@ def app(tmp_path):
             "SQLALCHEMY_TRACK_MODIFICATIONS": False,
             "GENERATED_CERTIFICATES_FOLDER": str(tmp_path / "generated_certificates"),
             "PRIVATE_UPLOADS_FOLDER": str(tmp_path / "private_uploads"),
+            "APPLICATION_UPLOADS_FOLDER": str(tmp_path / "uploads"),
         },
     )
     flask_app = create_app(config)

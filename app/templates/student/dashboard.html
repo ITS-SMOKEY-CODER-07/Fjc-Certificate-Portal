@@ -10,8 +10,19 @@
             <h1 class="h2 fw-bold mb-1">Welcome, {{ current_user.student.full_name }}</h1>
             <p class="text-secondary mb-0">{{ current_user.student.course_class }} · {{ current_user.student.academic_year }}</p>
         </div>
-        <a class="btn btn-portal" href="{{ url_for('student.request_certificate') }}">+ Request New Certificate</a>
+        <div class="d-flex gap-2">
+            <a class="btn btn-light border" href="{{ url_for('student.profile') }}">Edit Profile</a>
+            <a class="btn btn-portal" href="{{ url_for('student.request_certificate') }}">+ Request New Certificate</a>
+        </div>
     </div>
+
+    {% for application in applications if application.status == "NEEDS_CORRECTION" %}
+        <div class="alert alert-warning" role="alert">
+            <strong>Correction required for Request #{{ application.id }}:</strong>
+            {{ application.review_note or "The college needs corrected documents or details." }}
+            <a class="fw-bold ms-2" href="{{ url_for('student.application_detail', app_id=application.id) }}">Open request</a>
+        </div>
+    {% endfor %}
 
     <section class="profile-card mb-4">
         <div class="profile-avatar" aria-hidden="true">{{ current_user.student.full_name[:1]|upper }}</div>

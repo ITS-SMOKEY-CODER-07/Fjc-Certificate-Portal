@@ -1,5 +1,6 @@
 import os
 import re
+import hashlib
 import tempfile
 from pathlib import Path
 from uuid import uuid4
@@ -11,7 +12,11 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import HRFlowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import HRFlowable, Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.lib.utils import ImageReader
+from app import db
+from app.models.application_document import ApplicationDocument
+from sqlalchemy import select
 
 from app.forms.student_forms import CERTIFICATE_TYPE_LABELS
 
@@ -39,6 +44,13 @@ def _safe_text(value):
 def _draw_page_frame(canvas, _document):
     page_width, page_height = A4
     canvas.saveState()
+    canvas.setFillColor(colors.Color(0.42, 0.11, 0.18, alpha=0.045))
+    canvas.saveState()
+    canvas.translate(A4[0] / 2, A4[1] / 2)
+    canvas.rotate(38)
+    canvas.setFont("Helvetica-Bold", 18)
+    canvas.drawCentredString(0, 0, "FERGUSSON JUNIOR COLLEGE • OFFICIAL COPY")
+    canvas.restoreState()
     canvas.setStrokeColor(MAROON)
     canvas.setLineWidth(1.8)
     canvas.rect(13 * mm, 13 * mm, page_width - 26 * mm, page_height - 26 * mm)
@@ -54,6 +66,9 @@ def generate_certificate_pdf(
     certificate_id,
     issue_date,
     form_data,
+    valid_until=None,
+    outward_ref_no=None,
+    issued_by=None,
 ):
     generated_folder = Path(current_app.config["GENERATED_CERTIFICATES_FOLDER"]).resolve()
     generated_folder.mkdir(parents=True, exist_ok=True)
@@ -151,14 +166,29 @@ def generate_certificate_pdf(
         application.certificate_type,
         application.certificate_type,
     ).upper()
-    details = (
-        ("Student Full Name", student.full_name),
-        ("Enrollment No.", student.enrollment_no),
-        ("Class / Course", student.course_class),
-        ("Academic Year", form_data.get("academic_year")),
-        ("Purpose", form_data.get("purpose")),
-        ("Issue Date", issue_date.strftime("%d %B %Y")),
-    )
+    student_name = student.full_name
+    details = [
+        ("Student Full Name", student_name),
+        ("Roll / Enrollment No.", form_data.get("roll_no") or student.enrollment_no),
+        ("Class / Stream", form_data.get("class_stream") or form_data.get("stream") or student.course_class),
+    ]
+    wording = {
+        "BC": "This is to certify that <b>{}</b> is/was a bonafide student of Fergusson Junior College. The student is recorded in the college register for the stated academic particulars.",
+        "TC": "This is to certify that <b>{}</b> is formally issued a Transfer / Leaving Certificate on completion of the college record review. No dues status and other particulars are recorded in this office.",
+        "CC": "This is to certify, on the basis of the college records, that <b>{}</b> bears a good moral character and was enrolled in the stated academic stream.",
+        "BP": "This is to certify that <b>{}</b> is a bonafide student of Fergusson Junior College and is eligible for PMPML bus pass concession particulars recorded below.",
+        "FP": "This is to certify that the college fee payment recorded for <b>{}</b> has been received and entered against the stated receipt particulars.",
+        "MI": "This is to certify that <b>{}</b> completed the stated course and that the medium of instruction followed for the academic record was English.",
+    }
+    for key in (
+        "academic_year", "academic_years_attended", "purpose", "last_attended_class",
+        "reason_for_leaving", "address", "boarding_stop", "destination", "age",
+        "receipt_number", "amount_paid", "exam_seat_no",
+    ):
+        if form_data.get(key):
+            label = key.replace("_", " ").title()
+            details.append((label, form_data[key]))
+    details.append(("Issue Date", issue_date.strftime("%d %B %Y")))
     table_rows = [
         [Paragraph(_safe_text(label), label_style), Paragraph(_safe_text(value), value_style)]
         for label, value in details
@@ -185,60 +215,103 @@ def generate_certificate_pdf(
         )
     )
 
-    signature_table = Table(
-        [
-            [Spacer(1, 18 * mm), Spacer(1, 18 * mm)],
-            [
-                Paragraph("Authorized Signatory", signature_style),
-                Paragraph("Principal / Office Seal", signature_style),
-            ],
-        ],
-        colWidths=[usable_width / 2 - 4 * mm, usable_width / 2 - 4 * mm],
-        rowHeights=[20 * mm, 12 * mm],
-        hAlign="CENTER",
-    )
-    signature_table.setStyle(
-        TableStyle(
-            [
-                ("BOX", (0, 0), (0, -1), 0.8, GOLD),
-                ("BOX", (1, 0), (1, -1), 0.8, GOLD),
-                ("LINEABOVE", (0, 1), (-1, 1), 0.6, GOLD),
-                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 7),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 7),
-            ]
-        )
-    )
-
-    story = [
-        Spacer(1, 2 * mm),
+    logo_path = Path(__file__).resolve().parent.parent / "static" / "images" / "des_logo.jpg"
+    header_flowables = []
+    header_flowables = [
         Paragraph("Deccan Education Society's", society_style),
         Paragraph("Fergusson Junior College, Pune", institution_style),
-        HRFlowable(width="34%", thickness=1.2, color=GOLD, hAlign="CENTER", spaceBefore=4 * mm),
+    ]
+    if logo_path.is_file():
+        try:
+            header_flowables.insert(0, Image(str(logo_path), width=18 * mm, height=18 * mm))
+        except Exception:
+            pass
+
+    photo_flowable = Spacer(1, 1)
+    if application.certificate_type in {"BC", "BP"}:
+        photo_doc = db.session.scalar(
+            select(ApplicationDocument).where(
+                ApplicationDocument.application_id == application.id,
+                ApplicationDocument.doc_type == "passport_photo",
+            )
+        )
+        if photo_doc:
+            photo_path = Path(current_app.config["APPLICATION_UPLOADS_FOLDER"]) / photo_doc.stored_filename
+            if photo_path.is_file():
+                try:
+                    photo_flowable = Image(str(photo_path), width=28 * mm, height=35 * mm)
+                except Exception:
+                    photo_flowable = Spacer(1, 1)
+
+    canonical = f"{certificate_id}|{student.full_name}|{student.enrollment_no}|{issue_date.isoformat()}"
+    verification_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    approver = "Faculty / Authorized College Officer"
+    if issued_by is not None:
+        approver = f"{issued_by.full_name or issued_by.email} — "
+        approver += "Portal Administrator" if issued_by.role == "admin" else "Faculty Officer"
+
+    signature_path = Path(__file__).resolve().parent.parent / "static" / "images" / "official_sign.png"
+    stamp_path = Path(__file__).resolve().parent.parent / "static" / "images" / "official_stamp.png"
+    signature_cell = Paragraph("DIGITALLY VERIFIED — FJC OFFICE", signature_style)
+    if signature_path.is_file():
+        try:
+            signature_cell = Image(str(signature_path), width=38 * mm, height=16 * mm)
+        except Exception:
+            pass
+
+    signature_table = Table(
+        [
+            [signature_cell, photo_flowable],
+            [Paragraph(_safe_text(approver), signature_style),
+             Paragraph("Passport Photo", footer_style)],
+        ],
+        colWidths=[usable_width * 0.62, usable_width * 0.38],
+        rowHeights=[22 * mm, 8 * mm],
+    )
+    signature_table.setStyle(TableStyle([
+        ("BOX", (0, 0), (-1, -1), 0.7, GOLD),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+    ]))
+
+    valid_text = valid_until.strftime("%d %B %Y") if valid_until else "Permanent / Not Applicable"
+    story = [
+        Spacer(1, 2 * mm),
+        *header_flowables,
+        Paragraph(f"Outward Ref No: {_safe_text(outward_ref_no or 'FJC/JR/CERTIFICATE')}", footer_style),
+        HRFlowable(width="34%", thickness=1.2, color=GOLD, hAlign="CENTER", spaceBefore=3 * mm),
         Paragraph(escape(certificate_title), title_style),
-        Paragraph(
-            "This is to certify that <b>{}</b> is a student of Fergusson Junior College."
-            .format(_safe_text(student.full_name)),
-            body_style,
-        ),
-        Spacer(1, 5 * mm),
+        Paragraph(wording.get(application.certificate_type, wording["BC"]).format(_safe_text(student_name)), body_style),
+        Spacer(1, 4 * mm),
         details_table,
-        Spacer(1, 6 * mm),
+        Spacer(1, 5 * mm),
         Paragraph(
-            "Certificate ID<br/><font size='14' color='#6b1d2f'><b>{}</b></font>".format(
-                _safe_text(certificate_id)
-            ),
+            "Certificate ID<br/><font size='14' color='#6b1d2f'><b>{}</b></font>".format(_safe_text(certificate_id)),
             certificate_id_style,
         ),
-        Spacer(1, 4 * mm),
-        Paragraph(
-            "Verify online at this portal using Certificate ID: <b>{}</b>.".format(
-                _safe_text(certificate_id)
-            ),
-            footer_style,
-        ),
-        Spacer(1, 9 * mm),
+        Spacer(1, 5 * mm),
         signature_table,
+        Spacer(1, 4 * mm),
+        Table(
+            [[
+                Paragraph(
+                    f"<b>Official Verification Block</b><br/>Approved by: {_safe_text(approver)}"
+                    f"<br/>Valid until: {_safe_text(valid_text)}"
+                    f"<br/>SHA-256 Verification Hash: {verification_hash}"
+                    f"<br/>Verify authenticity at /verify using Certificate ID.",
+                    footer_style,
+                )
+            ]],
+            colWidths=[usable_width],
+            style=TableStyle([
+                ("BOX", (0, 0), (-1, -1), 0.6, MAROON),
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#faf8f5")),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 7),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+            ]),
+        ),
     ]
 
     try:

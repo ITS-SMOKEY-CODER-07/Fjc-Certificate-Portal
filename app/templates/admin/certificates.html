@@ -66,6 +66,10 @@
                                             <button class="btn btn-sm btn-outline-danger" type="submit">Revoke</button>
                                         </form>
                                     {% endif %}
+                                    <form method="post" action="{{ url_for('admin.purge_application_documents', app_id=application.id) }}" class="mt-2" onsubmit="return confirm('Purge raw uploaded proof files?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="btn btn-sm btn-outline-secondary" type="submit">Purge Proof Files</button>
+                                    </form>
                                 </td>
                             </tr>
                         {% endfor %}

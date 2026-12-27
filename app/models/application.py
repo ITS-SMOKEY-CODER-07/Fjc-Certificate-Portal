@@ -18,3 +18,8 @@ class Application(db.Model):
     submitted_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     reviewed_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     review_note = db.Column(db.Text, nullable=True)
+    documents = db.relationship(
+        "ApplicationDocument",
+        back_populates="application",
+        cascade="all, delete-orphan",
+    )

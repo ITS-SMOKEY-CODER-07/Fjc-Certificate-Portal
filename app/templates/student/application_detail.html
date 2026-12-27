@@ -68,6 +68,37 @@
                 <p class="mb-0">{{ application.review_note }}</p>
             </div>
         {% endif %}
+
+        <h2 class="h5 fw-bold mt-4">Supporting Proof Documents</h2>
+        {% if documents %}
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <tbody>
+                    {% for document in documents %}
+                        <tr>
+                            <td>{{ document.original_filename }}</td>
+                            <td>
+                                <a class="btn btn-sm btn-outline-portal" href="{{ url_for('student.application_document', app_id=application.id, doc_id=document.id) }}" target="_blank">View</a>
+                                {% if application.status == "NEEDS_CORRECTION" %}
+                                    <form class="d-inline" method="post" enctype="multipart/form-data" action="{{ url_for('student.replace_application_document', app_id=application.id, doc_id=document.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="file" name="proof" accept=".pdf,.jpg,.jpeg,.png" required>
+                                        <button class="btn btn-sm btn-warning" type="submit">Replace this proof</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+        {% if application.status == "NEEDS_CORRECTION" %}
+            <form method="post" action="{{ url_for('student.resubmit_application', app_id=application.id) }}" class="mt-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-portal" type="submit">Resubmit corrected application</button>
+            </form>
+        {% endif %}
     </div>
 </section>
 {% endblock %}

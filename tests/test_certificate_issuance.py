@@ -101,7 +101,7 @@ class CertificateIssuanceTests(unittest.TestCase):
         self.login(self.client, "faculty@cert.test")
         response = self.client.post(
             f"/faculty/applications/{self.application.id}/approve",
-            data={"review_note": "Verified."},
+            data={"review_note": "Verified.", "documents_verified": "y"},
         )
         self.assertEqual(response.status_code, 302)
 
@@ -133,7 +133,7 @@ class CertificateIssuanceTests(unittest.TestCase):
         self.assertEqual(
             self.client.post(
                 f"/faculty/applications/{self.application.id}/reject",
-                data={"review_note": "Attempt after issuance."},
+                data={"review_note": "Attempt after issuance.", "documents_verified": "y"},
             ).status_code,
             302,
         )
@@ -171,7 +171,7 @@ class CertificateIssuanceTests(unittest.TestCase):
         self.login(self.client, "faculty@cert.test")
         self.client.post(
             f"/faculty/applications/{self.application.id}/approve",
-            data={"review_note": ""},
+            data={"review_note": "", "documents_verified": "y"},
         )
         first_certificate = db.session.scalar(
             select(Certificate).where(
@@ -203,7 +203,7 @@ class CertificateIssuanceTests(unittest.TestCase):
             with self.assertRaises(OSError):
                 self.client.post(
                     f"/faculty/applications/{self.application.id}/approve",
-                    data={"review_note": ""},
+                    data={"review_note": "", "documents_verified": "y"},
                 )
 
         db.session.refresh(self.application)

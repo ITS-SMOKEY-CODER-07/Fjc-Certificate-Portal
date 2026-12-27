@@ -82,7 +82,7 @@ def test_faculty_approval_issues_a_unique_pdf_certificate(app, client, portal_da
 
     response = client.post(
         f"/faculty/applications/{portal_data['application_a_id']}/approve",
-        data={"review_note": "Documents checked."},
+        data={"review_note": "Documents checked.", "documents_verified": "y"},
     )
 
     assert response.status_code == 302
@@ -184,7 +184,7 @@ def test_issued_certificate_fingerprint_passes_and_detects_tampering(
     login(client, portal_data["faculty_email"])
     client.post(
         f"/faculty/applications/{portal_data['application_a_id']}/approve",
-        data={"review_note": ""},
+        data={"review_note": "", "documents_verified": "y"},
     )
 
     with app.app_context():

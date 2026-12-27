@@ -7,13 +7,13 @@ from sqlalchemy import func, select
 from app import db
 from app.forms.review_forms import ReviewNoteForm
 from app.forms.student_forms import CERTIFICATE_TYPE_LABELS
-from app.models import Application, Certificate, Student, User
+from app.models import Application, ApplicationDocument, Certificate, Student, User
 from app.services.audit_service import log_event
 from app.services.certificate_service import issue_certificate
 from app.utils.decorators import role_required
 
 faculty = Blueprint("faculty", __name__, url_prefix="/faculty")
-APPLICATION_STATUSES = ("Pending", "Approved", "Rejected", "All")
+APPLICATION_STATUSES = ("Pending", "NEEDS_CORRECTION", "Approved", "Rejected", "All")
 
 
 def _get_application(app_id):
@@ -96,6 +96,11 @@ def application_review(app_id):
     certificate = db.session.scalar(
         select(Certificate).where(Certificate.application_id == application.id)
     )
+    documents = db.session.scalars(
+        select(ApplicationDocument)
+        .where(ApplicationDocument.application_id == application.id)
+        .order_by(ApplicationDocument.uploaded_at)
+    ).all()
     return render_template(
         "faculty/review_detail.html",
         application=application,
@@ -108,6 +113,7 @@ def application_review(app_id):
         review_form=ReviewNoteForm(),
         student=student,
         user=user,
+        documents=documents,
     )
 
 
@@ -124,6 +130,9 @@ def approve_application(app_id):
         return redirect(url_for("faculty.application_review", app_id=app_id))
 
     form = ReviewNoteForm()
+    if not form.documents_verified.data:
+        flash("Confirm that you have verified the submitted documents and personal details.", "danger")
+        return redirect(url_for("faculty.application_review", app_id=app_id))
     if not form.validate_on_submit():
         flash("The review note is invalid or too long.", "danger")
         return redirect(url_for("faculty.application_review", app_id=app_id))
@@ -142,6 +151,33 @@ def approve_application(app_id):
         f"Request #{application.id} approved. Certificate ID: {certificate.certificate_id}",
         "success",
     )
+    return redirect(url_for("faculty.dashboard"))
+
+
+@faculty.post("/applications/<int:app_id>/request-correction")
+@login_required
+@role_required("faculty", "admin")
+def request_correction(app_id):
+    application = _get_application(app_id)
+    form = ReviewNoteForm()
+    if not form.validate_on_submit():
+        flash("The correction note is invalid or too long.", "danger")
+        return redirect(url_for("faculty.application_review", app_id=app_id))
+    note = (form.review_note.data or "").strip()
+    if not note:
+        flash("A clear correction note is required.", "danger")
+        return redirect(url_for("faculty.application_review", app_id=app_id))
+    application.status = "NEEDS_CORRECTION"
+    application.reviewed_by = current_user.id
+    application.review_note = note
+    db.session.commit()
+    log_event(
+        current_user.id,
+        "APPLICATION_CORRECTION_REQUESTED",
+        "application",
+        application.id,
+    )
+    flash("Correction request sent to the student.", "success")
     return redirect(url_for("faculty.dashboard"))
 
 

@@ -99,6 +99,20 @@ def _remove_generated_pdf(relative_path):
         pass
 
 
+def calculate_valid_until(certificate_type):
+    if certificate_type not in {"BC", "BP"}:
+        return None
+    today = date.today()
+    end_year = today.year + 1 if today.month >= 7 else today.year
+    return date(end_year, 6, 30)
+
+
+def calculate_outward_ref(certificate_type, issue_date, serial):
+    code = _certificate_code(certificate_type)
+    academic_year = f"{issue_date.year}-{str(issue_date.year + 1)[-2:]}"
+    return f"FJC/JR/{academic_year}/{code}/{serial:04d}"
+
+
 def issue_certificate(application, issuer_user):
     pdf_path = None
     committed = False
@@ -135,12 +149,22 @@ def issue_certificate(application, issuer_user):
                 application,
                 issue_date,
             )
+            serial = int(certificate_id.rsplit("/", 1)[-1])
+            valid_until = calculate_valid_until(application.certificate_type)
+            outward_ref_no = calculate_outward_ref(
+                application.certificate_type,
+                issue_date,
+                serial,
+            )
             pdf_path = generate_certificate_pdf(
                 application=application,
                 student=student,
                 certificate_id=certificate_id,
                 issue_date=issue_date,
                 form_data=form_data,
+                valid_until=valid_until,
+                outward_ref_no=outward_ref_no,
+                issued_by=issuer_user,
             )
             certificate = Certificate(
                 application_id=application_id,
@@ -150,6 +174,8 @@ def issue_certificate(application, issuer_user):
                 pdf_path=pdf_path,
                 fingerprint=fingerprint,
                 issued_by=issuer_user.id,
+                valid_until=valid_until,
+                outward_ref_no=outward_ref_no,
             )
             db.session.add(certificate)
             application.status = "Active"

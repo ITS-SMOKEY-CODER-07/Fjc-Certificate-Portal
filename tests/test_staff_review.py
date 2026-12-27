@@ -119,7 +119,7 @@ class StaffReviewTests(unittest.TestCase):
 
         response = self.client.post(
             f"/faculty/applications/{application.id}/approve",
-            data={"review_note": "Documents verified."},
+            data={"review_note": "Documents verified.", "documents_verified": "y"},
         )
 
         self.assertEqual(response.status_code, 302)
@@ -198,7 +198,7 @@ class StaffReviewTests(unittest.TestCase):
 
         response = self.client.post(
             f"/faculty/applications/{application.id}/approve",
-            data={"review_note": ""},
+            data={"review_note": "", "documents_verified": "y"},
         )
 
         self.assertEqual(response.status_code, 302)

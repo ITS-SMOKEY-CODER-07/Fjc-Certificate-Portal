@@ -94,6 +94,10 @@ class StudentRequestTests(unittest.TestCase):
                 "certificate_type": "TC",
                 "purpose": "Higher Studies",
                 "academic_year": "2026-27",
+                "roll_no": "STUDENT-001",
+                "date_of_birth": "2008-01-15",
+                "last_attended_class": "12th Science",
+                "reason_for_leaving": "Higher studies",
                 "remarks": "Please process soon.",
                 "student_id": self.other_student.id,
                 "status": "Approved",
@@ -106,14 +110,10 @@ class StudentRequestTests(unittest.TestCase):
         )
         self.assertEqual(application.status, "Pending")
         self.assertEqual(application.student_id, self.student.id)
-        self.assertEqual(
-            application.form_data,
-            {
-                "purpose": "Higher Studies",
-                "academic_year": "2026-27",
-                "remarks": "Please process soon.",
-            },
-        )
+        self.assertEqual(application.form_data["purpose"], "Higher Studies")
+        self.assertEqual(application.form_data["academic_year"], "2026-27")
+        self.assertEqual(application.form_data["remarks"], "Please process soon.")
+        self.assertEqual(application.form_data["roll_no"], "STUDENT-001")
         event = db.session.scalar(
             select(AuditLog).where(AuditLog.action == "APPLICATION_SUBMITTED")
         )

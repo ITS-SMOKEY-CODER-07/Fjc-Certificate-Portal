@@ -19,3 +19,5 @@ class Certificate(db.Model):
     pdf_path = db.Column(db.String(500), nullable=True)
     fingerprint = db.Column(db.String(64), nullable=True)
     issued_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    valid_until = db.Column(db.Date, nullable=True)
+    outward_ref_no = db.Column(db.String(100), nullable=True)

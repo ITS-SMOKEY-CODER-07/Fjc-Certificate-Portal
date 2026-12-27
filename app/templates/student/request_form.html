@@ -10,7 +10,7 @@
         <h1 class="h2 fw-bold">Request a Certificate</h1>
         <p class="text-secondary mb-4">Provide the details for your certificate request. Your request will be submitted for review.</p>
 
-        <form method="post" novalidate>
+        <form method="post" enctype="multipart/form-data" novalidate>
             {{ form.hidden_tag() }}
             <div class="mb-3">
                 {{ form.certificate_type.label(class="form-label fw-semibold") }}
@@ -28,6 +28,20 @@
                 {{ form.academic_year(class="form-control", maxlength="20") }}
                 {% for error in form.academic_year.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
             </div>
+            <div id="type-fields">
+                {% for field in (form.roll_no, form.class_stream, form.division, form.date_of_birth, form.last_attended_class, form.reason_for_leaving, form.academic_years_attended, form.stream, form.address, form.boarding_stop, form.destination, form.age, form.receipt_number, form.amount_paid, form.exam_seat_no) %}
+                    <div class="mb-3 type-field">
+                        {{ field.label(class="form-label fw-semibold") }}
+                        {{ field(class="form-control") }}
+                        {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+            <hr>
+            <h2 class="h5 fw-bold">Supporting documents</h2>
+            <div class="mb-3">{{ form.proof_primary.label(class="form-label fw-semibold") }}{{ form.proof_primary(class="form-control", accept=".pdf,.jpg,.jpeg,.png") }}</div>
+            <div class="mb-3">{{ form.proof_secondary.label(class="form-label fw-semibold") }}{{ form.proof_secondary(class="form-control", accept=".pdf,.jpg,.jpeg,.png") }}</div>
+            <div class="mb-4">{{ form.passport_photo.label(class="form-label fw-semibold") }}{{ form.passport_photo(class="form-control", accept=".jpg,.jpeg,.png") }}</div>
             <div class="mb-4">
                 {{ form.remarks.label(class="form-label fw-semibold") }}
                 {{ form.remarks(class="form-control", rows="4", maxlength="400", placeholder="Anything else the college should know?") }}
@@ -41,4 +55,28 @@
         </form>
     </div>
 </section>
+<script>
+(function () {
+    const typeSelect = document.querySelector('[name="certificate_type"]');
+    const fields = {
+        BC: ["roll_no", "class_stream", "academic_year", "purpose"],
+        TC: ["roll_no", "date_of_birth", "last_attended_class", "reason_for_leaving"],
+        CC: ["roll_no", "academic_years_attended", "stream"],
+        BP: ["address", "boarding_stop", "destination", "age"],
+        FP: ["academic_year", "receipt_number", "amount_paid"],
+        MI: ["roll_no", "academic_year", "exam_seat_no"]
+    };
+    function update() {
+        const allowed = fields[typeSelect.value] || [];
+        document.querySelectorAll("#type-fields .type-field").forEach(function (wrapper) {
+            const input = wrapper.querySelector("input, textarea");
+            wrapper.style.display = allowed.includes(input.name) ? "" : "none";
+        });
+    }
+    if (typeSelect) {
+        typeSelect.addEventListener("change", update);
+        update();
+    }
+})();
+</script>
 {% endblock %}

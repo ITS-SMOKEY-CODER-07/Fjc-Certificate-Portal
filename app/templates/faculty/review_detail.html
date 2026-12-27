@@ -28,6 +28,29 @@
 
             <hr>
 
+            <h2 class="h5 fw-bold mb-3">Supporting Proof Documents</h2>
+            {% if documents %}
+                <div class="table-responsive mb-4">
+                    <table class="table align-middle">
+                        <thead><tr><th>Document</th><th>Type</th><th>Actions</th></tr></thead>
+                        <tbody>
+                        {% for document in documents %}
+                            <tr>
+                                <td>{{ document.original_filename }}</td>
+                                <td>{{ document.doc_type }}</td>
+                                <td>
+                                    <a class="btn btn-sm btn-outline-portal" href="{{ url_for('student.application_document', app_id=application.id, doc_id=document.id) }}" target="_blank">View Proof</a>
+                                    <a class="btn btn-sm btn-outline-portal" href="{{ url_for('student.application_document', app_id=application.id, doc_id=document.id, download=1) }}">Download Proof</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-secondary mb-4">No supporting documents uploaded.</p>
+            {% endif %}
+
             <h2 class="h5 fw-bold mb-3">Request Details</h2>
             <dl class="detail-list">
                 <dt>Purpose</dt>
@@ -68,10 +91,23 @@
 
             <form method="post" action="{{ url_for('faculty.approve_application', app_id=application.id) }}" class="decision-form">
                 {{ review_form.hidden_tag() }}
+                <div class="form-check mb-3">
+                    {{ review_form.documents_verified(class="form-check-input", id="documents-verified") }}
+                    <label class="form-check-label" for="documents-verified">{{ review_form.documents_verified.label.text }}</label>
+                </div>
                 <label class="form-label fw-semibold" for="approve-review-note">Review note (optional)</label>
                 {{ review_form.review_note(class="form-control", id="approve-review-note", rows="3", maxlength="1000", placeholder="Optional note for the student") }}
                 {% for error in review_form.review_note.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
                 <button class="btn btn-approve w-100 mt-3" type="submit">Approve Request</button>
+            </form>
+
+            <hr class="my-4">
+
+            <form method="post" action="{{ url_for('faculty.request_correction', app_id=application.id) }}" class="decision-form">
+                {{ review_form.hidden_tag() }}
+                <label class="form-label fw-semibold" for="correction-note">Correction note <span class="text-danger">*</span></label>
+                {{ review_form.review_note(class="form-control", id="correction-note", rows="3", maxlength="1000", required=true, placeholder="e.g. Fee receipt is blurry, please re-upload") }}
+                <button class="btn btn-warning w-100 mt-3" type="submit">Request Corrections</button>
             </form>
 
             <hr class="my-4">

@@ -1,14 +1,46 @@
 import re
+from pathlib import Path
 
-from flask import Blueprint, abort, current_app, send_file
+from flask import Blueprint, abort, current_app, send_file, request
 from flask_login import current_user, login_required
 
 from app import db
-from app.models import Application, Certificate
+from app.models import Application, ApplicationDocument, Certificate
 from app.services.audit_service import log_event
 from app.services.pdf_service import resolve_generated_pdf_path
 
 certificates = Blueprint("certificates", __name__)
+
+
+@certificates.get("/applications/<int:app_id>/documents/<int:doc_id>")
+@login_required
+def protected_application_document(app_id, doc_id):
+    application = db.session.get(Application, app_id)
+    document = db.session.get(ApplicationDocument, doc_id)
+    if application is None or document is None or document.application_id != app_id:
+        abort(404)
+    allowed = current_user.role in {"faculty", "admin"}
+    if current_user.role == "student":
+        allowed = current_user.student is not None and application.student_id == current_user.student.id
+    if not allowed:
+        log_event(
+            current_user.id,
+            "DOCUMENT_ACCESS_DENIED",
+            "application_document",
+            document.id,
+            outcome="denied",
+        )
+        abort(403)
+    path = Path(current_app.config["APPLICATION_UPLOADS_FOLDER"]) / document.stored_filename
+    if not path.is_file():
+        abort(404)
+    download = request.args.get("download") == "1"
+    return send_file(
+        path,
+        mimetype=document.mime_type,
+        as_attachment=download,
+        download_name=document.original_filename if download else None,
+    )
 
 
 @certificates.get("/certificates/<int:cert_id>/download")

@@ -1,4 +1,5 @@
 from flask import Blueprint, render_template, request
+from datetime import date
 from sqlalchemy import select
 
 from app import db
@@ -62,7 +63,15 @@ def verify():
                 if fingerprint_matches is False:
                     integrity_status = "failure"
 
-                if status == "Active" and fingerprint_matches is False:
+                if status == "Revoked":
+                    state = "revoked"
+                    heading = "REVOKED"
+                    status_message = "This certificate has been revoked and is not valid."
+                elif status == "Active" and certificate.valid_until and date.today() > certificate.valid_until:
+                    state = "expired"
+                    heading = "EXPIRED"
+                    status_message = "This certificate has passed its valid-until date."
+                elif status == "Active" and fingerprint_matches is False:
                     state = "integrity-failure"
                     heading = "INTEGRITY FAILURE"
                     status_message = (
@@ -74,10 +83,6 @@ def verify():
                     status_message = "This certificate is active and matches our records."
                     if fingerprint_matches is True:
                         integrity_status = "passed"
-                elif status == "Revoked":
-                    state = "revoked"
-                    heading = "REVOKED"
-                    status_message = "This certificate has been revoked and is not valid."
                 elif status in {"Superseded", "Reissued"}:
                     state = "superseded"
                     heading = "SUPERSEDED / REISSUED"
@@ -108,6 +113,7 @@ def verify():
                         "course_class": student.course_class,
                         "academic_year": academic_year or student.academic_year,
                         "issue_date": certificate.issue_date.strftime("%d %B %Y"),
+                        "valid_until": certificate.valid_until.strftime("%d %B %Y") if certificate.valid_until else "Permanent / Not Applicable",
                     }
 
     return render_template(

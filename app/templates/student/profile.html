@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Student Profile | Fergusson Junior College Certificate Portal{% endblock %}
+
+{% block content %}
+<section class="student-page container py-4 py-md-5">
+    <a class="back-link" href="{{ url_for('student.dashboard') }}">← Back to dashboard</a>
+    <div class="request-form-card content-card mx-auto mt-3">
+        <p class="eyebrow mb-2">Student details</p>
+        <h1 class="h2 fw-bold">My Profile</h1>
+        <form method="post" novalidate>
+            {{ form.hidden_tag() }}
+            {% for field in (form.full_name, form.roll_no, form.class_stream, form.division, form.date_of_birth, form.phone, form.residential_address, form.enrollment_no, form.academic_year) %}
+                <div class="mb-3">
+                    {{ field.label(class="form-label fw-semibold") }}
+                    {{ field(class="form-control" if field.type not in ("TextAreaField",) else "form-control", rows="3" if field.type == "TextAreaField" else none) }}
+                    {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+                </div>
+            {% endfor %}
+            {{ form.submit(class="btn btn-portal") }}
+        </form>
+    </div>
+</section>
+{% endblock %}
