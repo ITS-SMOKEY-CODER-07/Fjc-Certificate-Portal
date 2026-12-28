@@ -206,6 +206,49 @@ class StaffReviewTests(unittest.TestCase):
         self.assertEqual(application.status, "Active")
         self.assertEqual(application.reviewed_by, self.admin_user.id)
 
+    def test_admin_pending_queue_includes_all_students_and_all_actionable_requests(self):
+        other_user = User(
+            email="other-student@review.test",
+            password_hash=generate_password_hash("test-password"),
+            role="student",
+        )
+        db.session.add(other_user)
+        db.session.flush()
+        other_student = Student(
+            user_id=other_user.id,
+            enrollment_no="REVIEW-OTHER",
+            full_name="Other Review Student",
+            course_class="12th Commerce",
+            academic_year="2026-27",
+        )
+        db.session.add(other_student)
+        db.session.flush()
+        for index in range(12):
+            db.session.add(
+                Application(
+                    student_id=other_student.id if index % 2 else self.student.id,
+                    certificate_type="UC",
+                    form_data={"purpose": f"Pending purpose {index}"},
+                    status="Pending" if index % 2 else "NEEDS_CORRECTION",
+                )
+            )
+        db.session.commit()
+        self.login("admin@review.test")
+
+        dashboard = self.client.get("/admin/dashboard")
+        queue = self.client.get("/admin/applications/pending")
+
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertIn(b"Other Review Student", dashboard.data)
+        self.assertIn(b"/admin/applications/pending", dashboard.data)
+        self.assertEqual(queue.status_code, 200)
+        self.assertIn(b"Other Review Student", queue.data)
+        self.assertEqual(
+            len(re.findall(rb'<td class="fw-semibold">#\d+</td>', queue.data)),
+            13,
+        )
+        self.assertEqual(queue.data.count(b'href="/faculty/applications/'), 13)
+
     def test_admin_certificate_registry_revocation_and_audit_logs(self):
         certificate = Certificate(
             application_id=self.applications[0].id,

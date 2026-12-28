@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 
 from app import db
 from app.forms.review_forms import ReviewNoteForm
-from app.forms.student_forms import CERTIFICATE_TYPE_LABELS
+from app.forms.student_forms import CERTIFICATE_TYPE_LABELS, PROOF_DOCUMENT_LABELS
 from app.models import Application, ApplicationDocument, Certificate, Student, User
 from app.services.audit_service import log_event
 from app.services.certificate_service import issue_certificate
@@ -114,6 +114,7 @@ def application_review(app_id):
         student=student,
         user=user,
         documents=documents,
+        proof_document_labels=PROOF_DOCUMENT_LABELS,
     )
 
 

@@ -20,7 +20,7 @@
             <div class="mb-3">
                 {{ form.purpose.label(class="form-label fw-semibold") }}
                 {{ form.purpose(class="form-control", maxlength="200", placeholder="e.g., Bank Account / Scholarship / Higher Studies") }}
-                <div class="form-text">Enter between 5 and 200 characters.</div>
+                <div class="form-text" id="purpose-help">Enter between 5 and 200 characters.</div>
                 {% for error in form.purpose.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
             </div>
             <div class="mb-3">
@@ -39,8 +39,22 @@
             </div>
             <hr>
             <h2 class="h5 fw-bold">Supporting documents</h2>
-            <div class="mb-3">{{ form.proof_primary.label(class="form-label fw-semibold") }}{{ form.proof_primary(class="form-control", accept=".pdf,.jpg,.jpeg,.png") }}</div>
-            <div class="mb-3">{{ form.proof_secondary.label(class="form-label fw-semibold") }}{{ form.proof_secondary(class="form-control", accept=".pdf,.jpg,.jpeg,.png") }}</div>
+            <p class="form-text">A Student Fee Receipt is required for every certificate type. PMPML Bus Pass requests also require a Student Marksheet and Bonafide Certificate.</p>
+            <div class="mb-3">
+                {{ form.proof_primary.label(class="form-label fw-semibold") }}
+                {{ form.proof_primary(class="form-control", accept=".pdf,.jpg,.jpeg,.png", required=true) }}
+                {% for error in form.proof_primary.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3 proof-bus-pass-only">
+                {{ form.proof_secondary.label(class="form-label fw-semibold") }}
+                {{ form.proof_secondary(class="form-control", accept=".pdf,.jpg,.jpeg,.png") }}
+                {% for error in form.proof_secondary.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3 proof-bus-pass-only">
+                {{ form.proof_tertiary.label(class="form-label fw-semibold") }}
+                {{ form.proof_tertiary(class="form-control", accept=".pdf,.jpg,.jpeg,.png") }}
+                {% for error in form.proof_tertiary.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
             <div class="mb-4">{{ form.passport_photo.label(class="form-label fw-semibold") }}{{ form.passport_photo(class="form-control", accept=".jpg,.jpeg,.png") }}</div>
             <div class="mb-4">
                 {{ form.remarks.label(class="form-label fw-semibold") }}
@@ -64,7 +78,8 @@
         CC: ["roll_no", "academic_years_attended", "stream"],
         BP: ["address", "boarding_stop", "destination", "age"],
         FP: ["academic_year", "receipt_number", "amount_paid"],
-        MI: ["roll_no", "academic_year", "exam_seat_no"]
+        MI: ["roll_no", "academic_year", "exam_seat_no"],
+        UC: ["purpose"]
     };
     function update() {
         const allowed = fields[typeSelect.value] || [];
@@ -72,6 +87,14 @@
             const input = wrapper.querySelector("input, textarea");
             wrapper.style.display = allowed.includes(input.name) ? "" : "none";
         });
+        const isBusPass = typeSelect.value === "BP";
+        document.querySelectorAll(".proof-bus-pass-only").forEach(function (wrapper) {
+            wrapper.style.display = isBusPass ? "" : "none";
+            wrapper.querySelector("input").required = isBusPass;
+        });
+        document.getElementById("purpose-help").textContent = typeSelect.value === "UC"
+            ? "Describe the attendance, discipline, or pending-document undertaking."
+            : "Enter between 5 and 200 characters.";
     }
     if (typeSelect) {
         typeSelect.addEventListener("change", update);

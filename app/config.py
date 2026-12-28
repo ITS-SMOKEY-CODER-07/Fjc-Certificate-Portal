@@ -22,6 +22,8 @@ for folder in (
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY")
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
     SQLALCHEMY_DATABASE_URI = f"sqlite:///{(INSTANCE_FOLDER / 'portal.db').as_posix()}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     GENERATED_CERTIFICATES_FOLDER = str(GENERATED_CERTIFICATES_FOLDER)

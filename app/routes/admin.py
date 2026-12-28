@@ -25,6 +25,12 @@ def dashboard():
         ).all()
     )
     total_applications = sum(status_counts.values())
+    pending_applications = db.session.execute(
+        select(Application, Student)
+        .join(Student, Application.student_id == Student.id)
+        .where(Application.status.in_(("Pending", "NEEDS_CORRECTION")))
+        .order_by(Application.submitted_at.asc(), Application.id.asc())
+    ).all()
     latest_applications = db.session.execute(
         select(Application, Student)
         .join(Student, Application.student_id == Student.id)
@@ -34,11 +40,15 @@ def dashboard():
     return render_template(
         "admin/dashboard.html",
         latest_applications=latest_applications,
+        pending_applications=pending_applications,
         certificate_type_labels=CERTIFICATE_TYPE_LABELS,
         totals={
             "students": total_students,
             "applications": total_applications,
-            "pending": status_counts.get("Pending", 0),
+            "pending": (
+                status_counts.get("Pending", 0)
+                + status_counts.get("NEEDS_CORRECTION", 0)
+            ),
             "approved": (
                 status_counts.get("Approved", 0)
                 + status_counts.get("Ready", 0)
@@ -46,6 +56,23 @@ def dashboard():
             ),
             "rejected": status_counts.get("Rejected", 0),
         },
+    )
+
+
+@admin.get("/applications/pending")
+@login_required
+@role_required("admin")
+def pending_applications():
+    applications = db.session.execute(
+        select(Application, Student)
+        .join(Student, Application.student_id == Student.id)
+        .where(Application.status.in_(("Pending", "NEEDS_CORRECTION")))
+        .order_by(Application.submitted_at.asc(), Application.id.asc())
+    ).all()
+    return render_template(
+        "admin/pending_applications.html",
+        applications=applications,
+        certificate_type_labels=CERTIFICATE_TYPE_LABELS,
     )
 
 

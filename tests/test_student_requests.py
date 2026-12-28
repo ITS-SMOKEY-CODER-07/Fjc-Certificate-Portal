@@ -1,11 +1,13 @@
 import re
+import tempfile
 import unittest
+from io import BytesIO
 
 from sqlalchemy import select
 from werkzeug.security import generate_password_hash
 
 from app import create_app, db
-from app.models import Application, AuditLog, Student, User
+from app.models import Application, ApplicationDocument, AuditLog, Student, User
 
 
 class TestConfig:
@@ -18,7 +20,13 @@ class TestConfig:
 
 class StudentRequestTests(unittest.TestCase):
     def setUp(self):
-        self.app = create_app(TestConfig)
+        self.upload_folder = tempfile.TemporaryDirectory()
+        config_class = type(
+            "StudentRequestTestConfig",
+            (TestConfig,),
+            {"APPLICATION_UPLOADS_FOLDER": self.upload_folder.name},
+        )
+        self.app = create_app(config_class)
         self.app_context = self.app.app_context()
         self.app_context.push()
         db.create_all()
@@ -68,6 +76,7 @@ class StudentRequestTests(unittest.TestCase):
         db.session.remove()
         db.drop_all()
         self.app_context.pop()
+        self.upload_folder.cleanup()
 
     def create_application(self, student_id, status="Pending", purpose="Higher Studies"):
         application = Application(
@@ -99,6 +108,7 @@ class StudentRequestTests(unittest.TestCase):
                 "last_attended_class": "12th Science",
                 "reason_for_leaving": "Higher studies",
                 "remarks": "Please process soon.",
+                "proof_primary": (BytesIO(b"%PDF-1.4\nfee receipt"), "receipt.pdf"),
                 "student_id": self.other_student.id,
                 "status": "Approved",
             },
@@ -120,6 +130,65 @@ class StudentRequestTests(unittest.TestCase):
         self.assertIsNotNone(event)
         self.assertEqual(event.target_id, str(application.id))
         self.assertEqual(event.target_type, "application")
+
+    def test_fee_receipt_is_required_and_bus_pass_requires_both_additional_proofs(self):
+        tc_data = {
+            "certificate_type": "TC",
+            "roll_no": "STUDENT-001",
+            "date_of_birth": "2008-01-15",
+            "last_attended_class": "12th Science",
+            "reason_for_leaving": "Higher studies",
+        }
+        missing_receipt = self.client.post("/student/request", data=tc_data)
+        self.assertEqual(missing_receipt.status_code, 200)
+        self.assertIn(b"Student Fee Receipt is required", missing_receipt.data)
+        self.assertEqual(
+            db.session.scalar(select(db.func.count()).select_from(Application)),
+            0,
+        )
+
+        bp_data = {
+            "certificate_type": "BP",
+            "address": "Pune",
+            "boarding_stop": "Deccan",
+            "destination": "College",
+            "age": "17",
+            "proof_primary": (BytesIO(b"%PDF-1.4\nfee"), "fee.pdf"),
+            "proof_secondary": (BytesIO(b"%PDF-1.4\nmarksheet"), "marksheet.pdf"),
+        }
+        missing_bus_pass_proof = self.client.post("/student/request", data=bp_data)
+        self.assertEqual(missing_bus_pass_proof.status_code, 200)
+        self.assertIn(b"Bonafide Certificate is required", missing_bus_pass_proof.data)
+        self.assertEqual(
+            db.session.scalar(select(db.func.count()).select_from(Application)),
+            0,
+        )
+
+        complete_bp_data = {
+            **{
+                key: value
+                for key, value in bp_data.items()
+                if key not in {"proof_primary", "proof_secondary"}
+            },
+            "proof_primary": (BytesIO(b"%PDF-1.4\nfee"), "fee.pdf"),
+            "proof_secondary": (BytesIO(b"%PDF-1.4\nmarksheet"), "marksheet.pdf"),
+            "proof_tertiary": (BytesIO(b"%PDF-1.4\nbonafide"), "bonafide.pdf"),
+        }
+        submitted = self.client.post("/student/request", data=complete_bp_data)
+        self.assertEqual(submitted.status_code, 302)
+        application = db.session.scalar(
+            select(Application).where(Application.certificate_type == "BP")
+        )
+        self.assertEqual(
+            set(
+                db.session.scalars(
+                    select(ApplicationDocument.doc_type).where(
+                        ApplicationDocument.application_id == application.id
+                    )
+                ).all()
+            ),
+            {"proof_primary", "proof_secondary", "proof_tertiary"},
+        )
 
     def test_dashboard_counts_only_the_logged_in_students_requests(self):
         self.create_application(self.student.id, "Pending", "Account")

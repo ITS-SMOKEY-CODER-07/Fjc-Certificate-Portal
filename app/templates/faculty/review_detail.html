@@ -37,7 +37,7 @@
                         {% for document in documents %}
                             <tr>
                                 <td>{{ document.original_filename }}</td>
-                                <td>{{ document.doc_type }}</td>
+                                <td>{{ proof_document_labels.get(document.doc_type, document.doc_type) }}</td>
                                 <td>
                                     <a class="btn btn-sm btn-outline-portal" href="{{ url_for('student.application_document', app_id=application.id, doc_id=document.id) }}" target="_blank">View Proof</a>
                                     <a class="btn btn-sm btn-outline-portal" href="{{ url_for('student.application_document', app_id=application.id, doc_id=document.id, download=1) }}">Download Proof</a>

@@ -1,11 +1,13 @@
 import io
 from datetime import date, timedelta
+from unittest.mock import Mock
 
 from sqlalchemy import select
+from PIL import Image
 
 from app import db
 from app.models import Application, ApplicationDocument, Certificate, Student
-from app.services.pdf_service import generate_certificate_pdf
+from app.services.pdf_service import PassportPhotoFlowable, generate_certificate_pdf
 from app.services.upload_service import save_application_upload
 
 
@@ -50,7 +52,9 @@ def test_duplicate_guard_and_unauthorized_document_access(app, client, portal_da
             "date_of_birth": "2008-01-15",
             "last_attended_class": "12th",
             "reason_for_leaving": "Higher studies",
+            "proof_primary": (io.BytesIO(b"%PDF-1.4\nfee receipt"), "receipt.pdf"),
         },
+        content_type="multipart/form-data",
     )
     assert response.status_code == 302
     with app.app_context():
@@ -117,14 +121,14 @@ def test_expiry_status_on_verification(app, client, portal_data):
     assert b"EXPIRED" in response.data
 
 
-def test_pdf_generation_for_all_six_types(app, portal_data):
+def test_pdf_generation_for_all_seven_types(app, portal_data):
     from app.models import Application, Student
 
     with app.app_context():
         student = db.session.scalar(
             select(Student).where(Student.user_id == portal_data["student_a_user_id"])
         )
-        for index, cert_type in enumerate(("BC", "TC", "CC", "BP", "FP", "MI"), start=1):
+        for index, cert_type in enumerate(("BC", "TC", "CC", "BP", "FP", "MI", "UC"), start=1):
             application = Application(
                 student_id=student.id,
                 certificate_type=cert_type,
@@ -147,3 +151,21 @@ def test_pdf_generation_for_all_six_types(app, portal_data):
                 outward_ref_no=f"FJC/JR/2026-27/{cert_type}/{index:04d}",
             )
             assert filename.endswith(".pdf")
+
+
+def test_passport_photo_is_cropped_inside_the_bordered_photo_box(tmp_path):
+    photo_path = tmp_path / "landscape-photo.jpg"
+    Image.new("RGB", (480, 240), color="maroon").save(photo_path)
+    photo = PassportPhotoFlowable(photo_path)
+    canvas = Mock()
+
+    photo.drawOn(canvas, 0, 0)
+
+    image_args = canvas.drawImage.call_args.args
+    image_kwargs = canvas.drawImage.call_args.kwargs
+    assert image_args[1] == photo.padding
+    assert image_args[2] == photo.padding
+    assert image_kwargs["width"] == photo.width - 2 * photo.padding
+    assert image_kwargs["height"] == photo.height - 2 * photo.padding
+    frame_rect = canvas.rect.call_args_list[0].args
+    assert frame_rect == (0, 0, photo.width, photo.height)

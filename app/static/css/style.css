@@ -15,14 +15,47 @@
     box-sizing: border-box;
 }
 
+html,
 body {
+    box-sizing: border-box;
+    max-width: 100%;
     min-height: 100vh;
     overflow-x: hidden;
+}
+
+body {
     background: var(--portal-background);
     color: var(--portal-ink);
     display: flex;
     flex-direction: column;
     font-family: var(--font-body);
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+    box-sizing: border-box;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: #6b1d2f;
+    flex: 0 0 18px;
+    height: 18px !important;
+    margin: 0 8px 0 0;
+    min-height: 18px !important;
+    vertical-align: middle;
+    width: 18px !important;
+}
+
+.remember-me-row {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+}
+
+.remember-me-row .form-check-input {
+    margin-right: 0;
 }
 
 button,
@@ -1281,11 +1314,13 @@ a:hover {
 
     .form-control,
     .form-select,
-    input,
+    input:not([type="checkbox"]):not([type="radio"]),
     select,
     textarea {
         font-size: 16px !important;
         min-height: 44px;
+        width: 100%;
+        box-sizing: border-box;
     }
 
     input[type="file"].form-control {
@@ -1297,6 +1332,15 @@ a:hover {
     .btn,
     button {
         min-height: 44px;
+    }
+
+    .request-form-card {
+        padding: 12px;
+    }
+
+    .request-form-card form .btn-portal,
+    .content-card form .btn-portal {
+        width: 100%;
     }
 
     .btn-sm {

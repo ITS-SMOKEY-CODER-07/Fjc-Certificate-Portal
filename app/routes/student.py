@@ -7,6 +7,8 @@ from sqlalchemy import func, select
 from app import db
 from app.forms.student_forms import (
     CERTIFICATE_TYPE_LABELS,
+    PROOF_DOCUMENT_LABELS,
+    REQUIRED_PROOF_TYPES,
     CertificateRequestForm,
     StudentProfileForm,
 )
@@ -123,12 +125,29 @@ def request_certificate():
             "BP": ("address", "boarding_stop", "destination", "age"),
             "FP": ("academic_year", "receipt_number", "amount_paid"),
             "MI": ("roll_no", "academic_year", "exam_seat_no"),
+            "UC": ("purpose",),
         }
-        missing = [field for field in required_fields[form.certificate_type.data]
-                    if not form_data.get(field)]
+        missing = [
+            field
+            for field in required_fields.get(form.certificate_type.data, ())
+            if not form_data.get(field)
+        ]
         if missing:
             for field in missing:
                 getattr(form, field).errors.append("This field is required for the selected certificate type.")
+            return render_template("student/request_form.html", form=form)
+
+        proof_fields = REQUIRED_PROOF_TYPES[form.certificate_type.data]
+        missing_proofs = [
+            field_name
+            for field_name in proof_fields
+            if not getattr(form, field_name).data
+            or not getattr(form, field_name).data.filename
+        ]
+        if missing_proofs:
+            for field_name in missing_proofs:
+                field = getattr(form, field_name)
+                field.errors.append(f"{PROOF_DOCUMENT_LABELS[field_name]} is required.")
             return render_template("student/request_form.html", form=form)
 
         application = Application(
@@ -143,6 +162,7 @@ def request_certificate():
             uploads = [
                 ("proof_primary", form.proof_primary.data),
                 ("proof_secondary", form.proof_secondary.data),
+                ("proof_tertiary", form.proof_tertiary.data),
                 ("passport_photo", form.passport_photo.data),
             ]
             for doc_type, storage in uploads:

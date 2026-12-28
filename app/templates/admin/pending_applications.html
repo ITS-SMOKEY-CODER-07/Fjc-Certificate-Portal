@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Pending Requests | Fergusson Junior College Certificate Portal{% endblock %}
+
+{% block content %}
+<section class="staff-page container py-4 py-md-5">
+    <div class="page-heading mb-4">
+        <div>
+            <p class="eyebrow mb-2">Administration</p>
+            <h1 class="h2 fw-bold mb-1">Pending Certificate Requests</h1>
+            <p class="text-secondary mb-0">All pending and correction requests from every student.</p>
+        </div>
+    </div>
+
+    <section class="content-card">
+        {% if applications %}
+            <div class="table-responsive">
+                <table class="table align-middle request-table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Request ID</th>
+                            <th scope="col">Student</th>
+                            <th scope="col">Enrollment No.</th>
+                            <th scope="col">Class</th>
+                            <th scope="col">Certificate Type</th>
+                            <th scope="col">Submitted Date</th>
+                            <th scope="col">Status</th>
+                            <th scope="col"><span class="visually-hidden">Review</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for application, student in applications %}
+                            <tr>
+                                <td class="fw-semibold">#{{ application.id }}</td>
+                                <td>{{ student.full_name }}</td>
+                                <td>{{ student.enrollment_no }}</td>
+                                <td>{{ student.course_class }}</td>
+                                <td>{{ certificate_type_labels.get(application.certificate_type, application.certificate_type) }}</td>
+                                <td>{{ application.submitted_at.strftime("%d %b %Y") }}</td>
+                                <td><span class="status-badge status-{{ application.status|lower|replace(' ', '-') }}">{{ application.status }}</span></td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-portal" href="{{ url_for('faculty.application_review', app_id=application.id) }}">View / Review</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-state-mark" aria-hidden="true">✓</span>
+                <h2 class="h5 fw-bold">No pending requests</h2>
+                <p class="text-secondary mb-0">All student requests have been reviewed.</p>
+            </div>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

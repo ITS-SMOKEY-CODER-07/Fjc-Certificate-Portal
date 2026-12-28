@@ -46,9 +46,55 @@
     </div>
 
     <div class="d-flex flex-wrap gap-2 mb-4">
+        <a class="btn btn-portal" href="{{ url_for('admin.pending_applications') }}">Review Pending Requests ({{ totals.pending }})</a>
         <a class="btn btn-outline-portal" href="{{ url_for('admin.certificates') }}">Certificate Registry</a>
         <a class="btn btn-outline-portal" href="{{ url_for('admin.audit_logs') }}">Audit Logs</a>
     </div>
+
+    <section class="content-card mb-4">
+        <div class="mb-3">
+            <p class="eyebrow mb-1">Action required</p>
+            <h2 class="h4 fw-bold mb-0">Pending and Correction Requests</h2>
+        </div>
+        {% if pending_applications %}
+            <div class="table-responsive">
+                <table class="table align-middle request-table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Request ID</th>
+                            <th scope="col">Student</th>
+                            <th scope="col">Enrollment No.</th>
+                            <th scope="col">Certificate Type</th>
+                            <th scope="col">Submitted Date</th>
+                            <th scope="col">Status</th>
+                            <th scope="col"><span class="visually-hidden">Review</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for application, student in pending_applications %}
+                            <tr>
+                                <td class="fw-semibold">#{{ application.id }}</td>
+                                <td>{{ student.full_name }}</td>
+                                <td>{{ student.enrollment_no }}</td>
+                                <td>{{ certificate_type_labels.get(application.certificate_type, application.certificate_type) }}</td>
+                                <td>{{ application.submitted_at.strftime("%d %b %Y") }}</td>
+                                <td><span class="status-badge status-{{ application.status|lower|replace(' ', '-') }}">{{ application.status }}</span></td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-portal" href="{{ url_for('faculty.application_review', app_id=application.id) }}">View / Review</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-state-mark" aria-hidden="true">✓</span>
+                <h3 class="h5 fw-bold">No pending requests</h3>
+                <p class="text-secondary mb-0">All student requests have been reviewed.</p>
+            </div>
+        {% endif %}
+    </section>
 
     <section class="content-card">
         <div class="mb-3">

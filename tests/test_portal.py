@@ -5,7 +5,23 @@ from pathlib import Path
 from sqlalchemy import select
 
 from app import db
+from app.config import Config
 from app.models import Application, Certificate, User
+
+
+def test_login_sessions_are_independent_per_device(app, portal_data):
+    student_device = app.test_client()
+    admin_device = app.test_client()
+
+    login(student_device, portal_data["student_a_email"])
+    login(admin_device, portal_data["admin_email"])
+
+    assert student_device.get("/student/dashboard").status_code == 200
+    assert admin_device.get("/admin/dashboard").status_code == 200
+    assert student_device.get("/admin/dashboard").status_code == 403
+    assert admin_device.get("/student/dashboard").status_code == 403
+    assert Config.SESSION_COOKIE_HTTPONLY is True
+    assert Config.SESSION_COOKIE_SAMESITE == "Lax"
 
 
 def login(client, email):

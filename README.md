@@ -48,6 +48,10 @@ These credentials are for local demonstration only.
 - [x] Admin certificate registry and certificate revocation.
 - [x] Audit logs for important actions and denied access.
 
+## Certificate request proofs
+
+The portal supports Bonafide (BC), Transfer / Leaving (TC), Character (CC), PMPML Bus Pass Concession (BP), Fees Paid / Tuition (FP), Medium of Instruction (MI), and Undertaking (UC) certificates. Every request requires a Student Fee Receipt. PMPML Bus Pass requests also require a Student Marksheet and Bonafide Certificate; a passport-size photo is optional.
+
 ## Tests
 
 With the virtual environment activated, run:

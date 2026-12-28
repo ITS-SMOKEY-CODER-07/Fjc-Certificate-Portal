@@ -2,6 +2,7 @@ import pytest
 from werkzeug.security import generate_password_hash
 
 from app import create_app, db
+from app.config import Config
 from app.models import Application, Student, User
 
 
@@ -9,7 +10,7 @@ from app.models import Application, Student, User
 def app(tmp_path):
     config = type(
         "PytestConfig",
-        (),
+        (Config,),
         {
             "SECRET_KEY": "pytest-only-secret",
             "TESTING": True,

@@ -19,10 +19,26 @@ CERTIFICATE_TYPE_CHOICES = [
     SelectChoice(value="BP", label="PMPML Bus Pass Concession"),
     SelectChoice(value="FP", label="Fees Paid / Tuition Certificate"),
     SelectChoice(value="MI", label="Medium of Instruction"),
+    SelectChoice(value="UC", label="Undertaking Certificate"),
 ]
 CERTIFICATE_TYPE_LABELS = {
     choice.value: choice.label for choice in CERTIFICATE_TYPE_CHOICES
 }
+PROOF_DOCUMENT_LABELS = {
+    "proof_primary": "Student Fee Receipt",
+    "proof_secondary": "Student Marksheet",
+    "proof_tertiary": "Bonafide Certificate",
+    "passport_photo": "Passport Photo",
+}
+REQUIRED_PROOF_TYPES = {
+    certificate_type: ("proof_primary",)
+    for certificate_type in CERTIFICATE_TYPE_LABELS
+}
+REQUIRED_PROOF_TYPES["BP"] = (
+    "proof_primary",
+    "proof_secondary",
+    "proof_tertiary",
+)
 
 
 def _strip_optional(value):
@@ -60,8 +76,9 @@ class CertificateRequestForm(FlaskForm):
     receipt_number = StringField("Receipt Number", filters=[_strip_optional], validators=[Optional(), Length(max=100)])
     amount_paid = StringField("Amount Paid", filters=[_strip_optional], validators=[Optional(), Length(max=100)])
     exam_seat_no = StringField("Exam Seat No", filters=[_strip_optional], validators=[Optional(), Length(max=100)])
-    proof_primary = FileField("Primary supporting proof")
-    proof_secondary = FileField("Secondary supporting proof")
+    proof_primary = FileField("Student Fee Receipt (required)")
+    proof_secondary = FileField("Student Marksheet (PMPML Bus Pass only)")
+    proof_tertiary = FileField("Bonafide Certificate (PMPML Bus Pass only)")
     passport_photo = FileField("Optional passport photo")
     remarks = TextAreaField(
         "Additional remarks (optional)",

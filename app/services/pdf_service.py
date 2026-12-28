@@ -1,6 +1,7 @@
 import os
 import re
 import hashlib
+import io
 import tempfile
 from pathlib import Path
 from uuid import uuid4
@@ -12,19 +13,70 @@ from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import HRFlowable, Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Flowable, HRFlowable, Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from reportlab.lib.utils import ImageReader
+from PIL import Image as PillowImage
+from PIL import ImageOps
 from app import db
 from app.models.application_document import ApplicationDocument
 from sqlalchemy import select
 
-from app.forms.student_forms import CERTIFICATE_TYPE_LABELS
+from app.forms.student_forms import (
+    CERTIFICATE_TYPE_LABELS,
+    PROOF_DOCUMENT_LABELS,
+    REQUIRED_PROOF_TYPES,
+)
 
 MAROON = colors.HexColor("#6b1d2f")
 NAVY = colors.HexColor("#6b1d2f")
 GOLD = colors.HexColor("#c9a227")
 INK = colors.HexColor("#1f1a1b")
 MUTED = colors.HexColor("#5e6b78")
+
+
+class PassportPhotoFlowable(Flowable):
+    def __init__(self, photo_path, width=28 * mm, height=34 * mm, padding=1 * mm):
+        super().__init__()
+        self.photo_path = photo_path
+        self.width = width
+        self.height = height
+        self.padding = padding
+
+    def draw(self):
+        inner_width = self.width - (2 * self.padding)
+        inner_height = self.height - (2 * self.padding)
+        dpi = 300
+        pixel_size = (
+            round(inner_width / 72 * dpi),
+            round(inner_height / 72 * dpi),
+        )
+        with PillowImage.open(self.photo_path) as source:
+            fitted = ImageOps.fit(
+                ImageOps.exif_transpose(source).convert("RGB"),
+                pixel_size,
+                method=PillowImage.Resampling.LANCZOS,
+            )
+            image_buffer = io.BytesIO()
+            fitted.save(image_buffer, format="PNG")
+        image_buffer.seek(0)
+        self.canv.drawImage(
+            ImageReader(image_buffer),
+            self.padding,
+            self.padding,
+            width=inner_width,
+            height=inner_height,
+        )
+        self.canv.setStrokeColor(MAROON)
+        self.canv.setLineWidth(1)
+        self.canv.rect(0, 0, self.width, self.height)
+        self.canv.setStrokeColor(GOLD)
+        self.canv.setLineWidth(0.5)
+        self.canv.rect(
+            self.padding / 2,
+            self.padding / 2,
+            self.width - self.padding,
+            self.height - self.padding,
+        )
 
 
 def resolve_generated_pdf_path(relative_path):
@@ -179,7 +231,13 @@ def generate_certificate_pdf(
         "BP": "This is to certify that <b>{}</b> is a bonafide student of Fergusson Junior College and is eligible for PMPML bus pass concession particulars recorded below.",
         "FP": "This is to certify that the college fee payment recorded for <b>{}</b> has been received and entered against the stated receipt particulars.",
         "MI": "This is to certify that <b>{}</b> completed the stated course and that the medium of instruction followed for the academic record was English.",
+        "UC": "This is to certify that <b>{}</b> has submitted an undertaking to Fergusson Junior College regarding attendance, observance of college discipline, and/or submission of pending documents as recorded in the student's application and college records. This certificate is issued for the stated purpose and does not waive applicable college requirements.",
     }
+    required_proofs = ", ".join(
+        PROOF_DOCUMENT_LABELS[doc_type]
+        for doc_type in REQUIRED_PROOF_TYPES[application.certificate_type]
+    )
+    details.append(("Supporting Proofs", required_proofs))
     for key in (
         "academic_year", "academic_years_attended", "purpose", "last_attended_class",
         "reason_for_leaving", "address", "boarding_stop", "destination", "age",
@@ -238,10 +296,7 @@ def generate_certificate_pdf(
         if photo_doc:
             photo_path = Path(current_app.config["APPLICATION_UPLOADS_FOLDER"]) / photo_doc.stored_filename
             if photo_path.is_file():
-                try:
-                    photo_flowable = Image(str(photo_path), width=28 * mm, height=35 * mm)
-                except Exception:
-                    photo_flowable = Spacer(1, 1)
+                photo_flowable = PassportPhotoFlowable(photo_path)
 
     canonical = f"{certificate_id}|{student.full_name}|{student.enrollment_no}|{issue_date.isoformat()}"
     verification_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -266,7 +321,7 @@ def generate_certificate_pdf(
              Paragraph("Passport Photo", footer_style)],
         ],
         colWidths=[usable_width * 0.62, usable_width * 0.38],
-        rowHeights=[22 * mm, 8 * mm],
+        rowHeights=[36 * mm, 8 * mm],
     )
     signature_table.setStyle(TableStyle([
         ("BOX", (0, 0), (-1, -1), 0.7, GOLD),
