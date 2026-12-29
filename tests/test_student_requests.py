@@ -2,7 +2,9 @@ import re
 import tempfile
 import unittest
 from io import BytesIO
+from pathlib import Path
 
+from PIL import Image
 from sqlalchemy import select
 from werkzeug.security import generate_password_hash
 
@@ -188,6 +190,42 @@ class StudentRequestTests(unittest.TestCase):
                 ).all()
             ),
             {"proof_primary", "proof_secondary", "proof_tertiary"},
+        )
+
+    def test_tc_request_accepts_and_saves_optional_passport_photo(self):
+        photo = BytesIO()
+        Image.new("RGB", (120, 160), color="maroon").save(photo, format="PNG")
+        photo.seek(0)
+
+        response = self.client.post(
+            "/student/request",
+            data={
+                "certificate_type": "TC",
+                "roll_no": "STUDENT-001",
+                "date_of_birth": "2008-01-15",
+                "last_attended_class": "12th Science",
+                "reason_for_leaving": "Higher studies",
+                "proof_primary": (BytesIO(b"%PDF-1.4\nfee receipt"), "receipt.pdf"),
+                "passport_photo": (photo, "student.png"),
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        application = db.session.scalar(
+            select(Application).where(
+                Application.student_id == self.student.id,
+                Application.certificate_type == "TC",
+            )
+        )
+        document = db.session.scalar(
+            select(ApplicationDocument).where(
+                ApplicationDocument.application_id == application.id,
+                ApplicationDocument.doc_type == "passport_photo",
+            )
+        )
+        self.assertIsNotNone(document)
+        self.assertTrue(
+            Path(self.upload_folder.name, document.stored_filename).is_file()
         )
 
     def test_dashboard_counts_only_the_logged_in_students_requests(self):

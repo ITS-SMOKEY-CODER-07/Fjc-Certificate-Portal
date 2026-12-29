@@ -55,7 +55,12 @@
                 {{ form.proof_tertiary(class="form-control", accept=".pdf,.jpg,.jpeg,.png") }}
                 {% for error in form.proof_tertiary.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
             </div>
-            <div class="mb-4">{{ form.passport_photo.label(class="form-label fw-semibold") }}{{ form.passport_photo(class="form-control", accept=".jpg,.jpeg,.png") }}</div>
+            <div class="mb-4">
+                {{ form.passport_photo.label(class="form-label fw-semibold") }}
+                {{ form.passport_photo(class="form-control", accept=".jpg,.jpeg,.png") }}
+                <div class="form-text">Optional. Included on Bonafide, Transfer / Leaving, and PMPML Bus Pass certificates.</div>
+                {% for error in form.passport_photo.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+            </div>
             <div class="mb-4">
                 {{ form.remarks.label(class="form-label fw-semibold") }}
                 {{ form.remarks(class="form-control", rows="4", maxlength="400", placeholder="Anything else the college should know?") }}

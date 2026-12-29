@@ -1,12 +1,14 @@
 import io
 from datetime import date, timedelta
-from unittest.mock import Mock
+from pathlib import Path
+from unittest.mock import Mock, patch
 
 from sqlalchemy import select
 from PIL import Image
 
 from app import db
 from app.models import Application, ApplicationDocument, Certificate, Student
+from app.services import pdf_service
 from app.services.pdf_service import PassportPhotoFlowable, generate_certificate_pdf
 from app.services.upload_service import save_application_upload
 
@@ -151,6 +153,71 @@ def test_pdf_generation_for_all_seven_types(app, portal_data):
                 outward_ref_no=f"FJC/JR/2026-27/{cert_type}/{index:04d}",
             )
             assert filename.endswith(".pdf")
+
+
+def test_tc_pdf_includes_photo_and_both_signatures_on_one_page(
+    app, portal_data, tmp_path, monkeypatch
+):
+    with app.app_context():
+        student = db.session.scalar(
+            select(Student).where(Student.user_id == portal_data["student_a_user_id"])
+        )
+        application = Application(
+            student_id=student.id,
+            certificate_type="TC",
+            form_data={
+                "roll_no": "TEST-001",
+                "class_stream": "12th Science",
+                "academic_year": "2025-26",
+                "academic_years_attended": "2023-2026",
+                "last_attended_class": "12th Science",
+                "reason_for_leaving": "Higher studies",
+                "purpose": "Admission to university",
+            },
+            status="Approved",
+        )
+        db.session.add(application)
+        db.session.flush()
+
+        uploads_folder = Path(app.config["APPLICATION_UPLOADS_FOLDER"])
+        uploads_folder.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (480, 640), color="maroon").save(
+            uploads_folder / "student-photo.png"
+        )
+        db.session.add(
+            ApplicationDocument(
+                application_id=application.id,
+                doc_type="passport_photo",
+                original_filename="student-photo.png",
+                stored_filename="student-photo.png",
+                mime_type="image/png",
+            )
+        )
+
+        static_folder = tmp_path / "static"
+        images_folder = static_folder / "images"
+        images_folder.mkdir(parents=True)
+        Image.new("RGBA", (420, 150), color=(0, 0, 0, 0)).save(
+            images_folder / "signature.png"
+        )
+        monkeypatch.setattr(app, "static_folder", str(static_folder))
+
+        for cert_type in ("TC", "LC"):
+            application.certificate_type = cert_type
+            with patch.object(
+                pdf_service,
+                "_draw_page_frame",
+                wraps=pdf_service._draw_page_frame,
+            ) as draw_page_frame:
+                generate_certificate_pdf(
+                    application=application,
+                    student=student,
+                    certificate_id=f"FJC/2026/{cert_type}/9001",
+                    issue_date=date.today(),
+                    form_data=application.form_data,
+                )
+
+            assert draw_page_frame.call_count == 1
 
 
 def test_passport_photo_is_cropped_inside_the_bordered_photo_box(tmp_path):

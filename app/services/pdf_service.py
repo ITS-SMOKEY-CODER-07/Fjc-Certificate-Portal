@@ -79,6 +79,37 @@ class PassportPhotoFlowable(Flowable):
         )
 
 
+class SignatureBlock(Flowable):
+    def __init__(self, signature_path, width, height):
+        super().__init__()
+        self.signature_path = signature_path
+        self.width = width
+        self.height = height
+
+    def draw(self):
+        if self.signature_path and os.path.isfile(self.signature_path):
+            image_width = 42 * mm
+            self.canv.drawImage(
+                self.signature_path,
+                (self.width - image_width) / 2,
+                13 * mm,
+                width=image_width,
+                height=15 * mm,
+                preserveAspectRatio=True,
+                anchor="c",
+                mask="auto",
+            )
+        self.canv.setStrokeColor(NAVY)
+        self.canv.setLineWidth(0.7)
+        line_width = 44 * mm
+        self.canv.line(
+            (self.width - line_width) / 2,
+            6 * mm,
+            (self.width + line_width) / 2,
+            6 * mm,
+        )
+
+
 def resolve_generated_pdf_path(relative_path):
     generated_folder = Path(current_app.config["GENERATED_CERTIFICATES_FOLDER"]).resolve()
     candidate = (generated_folder / relative_path).resolve()
@@ -124,6 +155,10 @@ def generate_certificate_pdf(
 ):
     generated_folder = Path(current_app.config["GENERATED_CERTIFICATES_FOLDER"]).resolve()
     generated_folder.mkdir(parents=True, exist_ok=True)
+    certificate_type = (
+        "TC" if application.certificate_type == "LC" else application.certificate_type
+    )
+    is_leaving_certificate = certificate_type == "TC"
 
     safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", certificate_id).strip("_")
     filename = f"{safe_id}_{uuid4().hex}.pdf"
@@ -158,8 +193,8 @@ def generate_certificate_pdf(
         fontSize=17,
         leading=22,
         textColor=MAROON,
-        spaceBefore=7 * mm,
-        spaceAfter=5 * mm,
+        spaceBefore=(4 if is_leaving_certificate else 7) * mm,
+        spaceAfter=(3 if is_leaving_certificate else 5) * mm,
     )
     body_style = ParagraphStyle(
         "CertificateBody",
@@ -215,8 +250,8 @@ def generate_certificate_pdf(
     )
 
     certificate_title = CERTIFICATE_TYPE_LABELS.get(
-        application.certificate_type,
-        application.certificate_type,
+        certificate_type,
+        certificate_type,
     ).upper()
     student_name = student.full_name
     details = [
@@ -235,7 +270,7 @@ def generate_certificate_pdf(
     }
     required_proofs = ", ".join(
         PROOF_DOCUMENT_LABELS[doc_type]
-        for doc_type in REQUIRED_PROOF_TYPES[application.certificate_type]
+        for doc_type in REQUIRED_PROOF_TYPES[certificate_type]
     )
     details.append(("Supporting Proofs", required_proofs))
     for key in (
@@ -254,9 +289,22 @@ def generate_certificate_pdf(
 
     page_width, _page_height = A4
     usable_width = page_width - 48 * mm
+    photo_flowable = Spacer(28 * mm, 34 * mm)
+    if certificate_type in {"BC", "BP", "TC"}:
+        photo_doc = db.session.scalar(
+            select(ApplicationDocument).where(
+                ApplicationDocument.application_id == application.id,
+                ApplicationDocument.doc_type == "passport_photo",
+            )
+        )
+        if photo_doc:
+            photo_path = Path(current_app.config["APPLICATION_UPLOADS_FOLDER"]) / photo_doc.stored_filename
+            if photo_path.is_file():
+                photo_flowable = PassportPhotoFlowable(photo_path)
+
     details_table = Table(
         table_rows,
-        colWidths=[48 * mm, usable_width - 48 * mm],
+        colWidths=[48 * mm, usable_width - 30 * mm - 48 * mm],
         hAlign="LEFT",
     )
     details_table.setStyle(
@@ -267,10 +315,32 @@ def generate_certificate_pdf(
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                 ("LEFTPADDING", (0, 0), (-1, -1), 9),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 9),
-                ("TOPPADDING", (0, 0), (-1, -1), 8),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                (
+                    "TOPPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    4 if is_leaving_certificate else 8,
+                ),
+                (
+                    "BOTTOMPADDING",
+                    (0, 0),
+                    (-1, -1),
+                    4 if is_leaving_certificate else 8,
+                ),
             ]
         )
+    )
+    details_with_photo = Table(
+        [[details_table, photo_flowable]],
+        colWidths=[usable_width - 30 * mm, 30 * mm],
+        hAlign="LEFT",
+        style=TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+        ]),
     )
 
     logo_path = Path(__file__).resolve().parent.parent / "static" / "images" / "des_logo.jpg"
@@ -285,19 +355,6 @@ def generate_certificate_pdf(
         except Exception:
             pass
 
-    photo_flowable = Spacer(1, 1)
-    if application.certificate_type in {"BC", "BP"}:
-        photo_doc = db.session.scalar(
-            select(ApplicationDocument).where(
-                ApplicationDocument.application_id == application.id,
-                ApplicationDocument.doc_type == "passport_photo",
-            )
-        )
-        if photo_doc:
-            photo_path = Path(current_app.config["APPLICATION_UPLOADS_FOLDER"]) / photo_doc.stored_filename
-            if photo_path.is_file():
-                photo_flowable = PassportPhotoFlowable(photo_path)
-
     canonical = f"{certificate_id}|{student.full_name}|{student.enrollment_no}|{issue_date.isoformat()}"
     verification_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     approver = "Faculty / Authorized College Officer"
@@ -305,23 +362,26 @@ def generate_certificate_pdf(
         approver = f"{issued_by.full_name or issued_by.email} — "
         approver += "Portal Administrator" if issued_by.role == "admin" else "Faculty Officer"
 
-    signature_path = Path(__file__).resolve().parent.parent / "static" / "images" / "official_sign.png"
-    stamp_path = Path(__file__).resolve().parent.parent / "static" / "images" / "official_stamp.png"
-    signature_cell = Paragraph("DIGITALLY VERIFIED — FJC OFFICE", signature_style)
-    if signature_path.is_file():
-        try:
-            signature_cell = Image(str(signature_path), width=38 * mm, height=16 * mm)
-        except Exception:
-            pass
+    signature_path = os.path.join(
+        current_app.static_folder,
+        "images",
+        "signature.png",
+    )
+    signature_column_width = usable_width / 2
 
     signature_table = Table(
         [
-            [signature_cell, photo_flowable],
-            [Paragraph(_safe_text(approver), signature_style),
-             Paragraph("Passport Photo", footer_style)],
+            [
+                SignatureBlock(signature_path, signature_column_width, 32 * mm),
+                SignatureBlock(signature_path, signature_column_width, 32 * mm),
+            ],
+            [
+                Paragraph("Faculty / Verifying Official", signature_style),
+                Paragraph("Principal", signature_style),
+            ],
         ],
-        colWidths=[usable_width * 0.62, usable_width * 0.38],
-        rowHeights=[36 * mm, 8 * mm],
+        colWidths=[signature_column_width, signature_column_width],
+        rowHeights=[32 * mm, 8 * mm],
     )
     signature_table.setStyle(TableStyle([
         ("BOX", (0, 0), (-1, -1), 0.7, GOLD),
@@ -336,17 +396,17 @@ def generate_certificate_pdf(
         Paragraph(f"Outward Ref No: {_safe_text(outward_ref_no or 'FJC/JR/CERTIFICATE')}", footer_style),
         HRFlowable(width="34%", thickness=1.2, color=GOLD, hAlign="CENTER", spaceBefore=3 * mm),
         Paragraph(escape(certificate_title), title_style),
-        Paragraph(wording.get(application.certificate_type, wording["BC"]).format(_safe_text(student_name)), body_style),
-        Spacer(1, 4 * mm),
-        details_table,
-        Spacer(1, 5 * mm),
+        Paragraph(wording.get(certificate_type, wording["BC"]).format(_safe_text(student_name)), body_style),
+        Spacer(1, 2 * mm if is_leaving_certificate else 4 * mm),
+        details_with_photo,
+        Spacer(1, 3 * mm if is_leaving_certificate else 5 * mm),
         Paragraph(
             "Certificate ID<br/><font size='14' color='#6b1d2f'><b>{}</b></font>".format(_safe_text(certificate_id)),
             certificate_id_style,
         ),
-        Spacer(1, 5 * mm),
+        Spacer(1, 3 * mm if is_leaving_certificate else 5 * mm),
         signature_table,
-        Spacer(1, 4 * mm),
+        Spacer(1, 3 * mm if is_leaving_certificate else 4 * mm),
         Table(
             [[
                 Paragraph(
