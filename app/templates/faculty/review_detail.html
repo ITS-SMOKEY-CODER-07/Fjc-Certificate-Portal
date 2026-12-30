@@ -91,10 +91,10 @@
 
             <form method="post" action="{{ url_for('faculty.approve_application', app_id=application.id) }}" class="decision-form">
                 {{ review_form.hidden_tag() }}
-                <div class="form-check mb-3">
-                    {{ review_form.documents_verified(class="form-check-input", id="documents-verified") }}
-                    <label class="form-check-label" for="documents-verified">{{ review_form.documents_verified.label.text }}</label>
-                </div>
+                <label class="documents-verified-label mb-3">
+                    {{ review_form.documents_verified(class="documents-verified-checkbox", id="documents-verified") }}
+                    <span>{{ review_form.documents_verified.label.text }}</span>
+                </label>
                 <label class="form-label fw-semibold" for="approve-review-note">Review note (optional)</label>
                 {{ review_form.review_note(class="form-control", id="approve-review-note", rows="3", maxlength="1000", placeholder="Optional note for the student") }}
                 {% for error in review_form.review_note.errors %}<div class="form-error">{{ error }}</div>{% endfor %}

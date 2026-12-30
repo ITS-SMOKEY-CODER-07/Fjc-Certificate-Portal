@@ -58,6 +58,23 @@ input[type="radio"] {
     margin-right: 0;
 }
 
+.documents-verified-label {
+    align-items: flex-start;
+    cursor: pointer;
+    display: flex;
+    gap: 0.5rem;
+    line-height: 1.4;
+}
+
+.documents-verified-label input[type="checkbox"] {
+    flex: 0 0 1rem;
+    flex-shrink: 0;
+    height: 1rem !important;
+    margin: 0.2rem 0 0 !important;
+    min-height: 1rem !important;
+    width: 1rem !important;
+}
+
 button,
 input,
 select,
