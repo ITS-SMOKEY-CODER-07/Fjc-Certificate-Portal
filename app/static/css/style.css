@@ -524,6 +524,120 @@ a:hover {
     box-shadow: 0 0 0 0.2rem rgb(201 162 39 / 18%);
 }
 
+.dob-picker-wrap {
+    position: relative;
+}
+
+.dob-picker-wrap .dob-picker-input {
+    background-color: #fff;
+    cursor: pointer;
+    padding-right: 2.8rem;
+}
+
+.dob-picker-icon {
+    color: var(--portal-maroon);
+    font-size: 1.1rem;
+    pointer-events: none;
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.dob-year-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.65rem;
+}
+
+.dob-year-pill {
+    background: #fff;
+    border: 1px solid #e4dadd;
+    border-radius: 999px;
+    color: var(--portal-maroon);
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 0.35rem 0.7rem;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.dob-year-pill:hover,
+.dob-year-pill:focus-visible {
+    background: var(--portal-maroon);
+    border-color: var(--portal-maroon);
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+.dob-year-pill:focus-visible {
+    box-shadow: 0 0 0 0.2rem rgb(201 162 39 / 24%);
+    outline: none;
+}
+
+.flatpickr-calendar {
+    border: 1px solid #eadfe2;
+    border-radius: 0.85rem;
+    box-shadow: 0 14px 36px rgb(79 19 34 / 16%);
+    font-family: var(--font-body);
+    overflow: hidden;
+}
+
+.flatpickr-months {
+    background: var(--portal-maroon);
+    color: #fff;
+    padding: 0.35rem 0;
+}
+
+.flatpickr-months .flatpickr-month,
+.flatpickr-current-month .flatpickr-monthDropdown-months,
+.flatpickr-current-month input.cur-year,
+.flatpickr-months .flatpickr-prev-month,
+.flatpickr-months .flatpickr-next-month {
+    color: #fff;
+    fill: #fff;
+}
+
+.flatpickr-months .flatpickr-prev-month:hover svg,
+.flatpickr-months .flatpickr-next-month:hover svg {
+    fill: var(--portal-gold);
+}
+
+.flatpickr-weekdays {
+    background: #faf6f0;
+}
+
+.flatpickr-weekday {
+    color: var(--portal-maroon-dark);
+    font-weight: 700;
+}
+
+.flatpickr-day {
+    border-radius: 0.55rem;
+}
+
+.flatpickr-day:hover {
+    background: #f7edd1;
+    border-color: #f7edd1;
+}
+
+.flatpickr-day.today {
+    border-color: var(--portal-gold);
+}
+
+.flatpickr-day.selected,
+.flatpickr-day.startRange,
+.flatpickr-day.endRange,
+.flatpickr-day.selected:hover,
+.flatpickr-day.startRange:hover,
+.flatpickr-day.endRange:hover {
+    background: var(--portal-maroon);
+    border-color: var(--portal-maroon);
+    color: #fff;
+}
+
 .step-number {
     color: var(--portal-gold);
     display: inline-block;

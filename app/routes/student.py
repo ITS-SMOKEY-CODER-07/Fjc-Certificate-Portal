@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, send_file, url_for, request
@@ -83,7 +84,22 @@ def dashboard():
 def request_certificate():
     profile = _current_student()
     form = CertificateRequestForm()
-    if form.validate_on_submit():
+    form_is_valid = form.validate_on_submit()
+    date_of_birth = form.date_of_birth.data
+    dob_out_of_range = (
+        request.method == "POST"
+        and date_of_birth is not None
+        and not (
+            date(2005, 1, 1) <= date_of_birth <= date(2010, 12, 31)
+        )
+    )
+    if dob_out_of_range:
+        form.date_of_birth.errors.append(
+            "Date of Birth must be between 2005 and 2010."
+        )
+
+    if form_is_valid and not dob_out_of_range:
+
         duplicate = db.session.scalar(
             select(Application).where(
                 Application.student_id == profile.id,

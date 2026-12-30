@@ -98,6 +98,8 @@ class StudentRequestTests(unittest.TestCase):
     def test_request_binds_student_status_and_json_data_on_server(self):
         form_page = self.client.get("/student/request")
         self.assertIn(b'value="2026-27"', form_page.data)
+        self.assertIn(b"flatpickr@4.6.13", form_page.data)
+        self.assertIn(b"Valid range: 2005", form_page.data)
 
         response = self.client.post(
             "/student/request",
@@ -132,6 +134,28 @@ class StudentRequestTests(unittest.TestCase):
         self.assertIsNotNone(event)
         self.assertEqual(event.target_id, str(application.id))
         self.assertEqual(event.target_type, "application")
+
+    def test_request_rejects_date_of_birth_outside_allowed_range(self):
+        response = self.client.post(
+            "/student/request",
+            data={
+                "certificate_type": "TC",
+                "roll_no": "STUDENT-001",
+                "date_of_birth": "2004-12-31",
+                "last_attended_class": "12th Science",
+                "reason_for_leaving": "Higher studies",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(
+            b"Date of Birth must be between 2005 and 2010.",
+            response.data,
+        )
+        self.assertEqual(
+            db.session.scalar(select(db.func.count()).select_from(Application)),
+            0,
+        )
 
     def test_fee_receipt_is_required_and_bus_pass_requires_both_additional_proofs(self):
         tc_data = {

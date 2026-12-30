@@ -2,6 +2,10 @@
 
 {% block title %}New Certificate Request | Fergusson Junior College Certificate Portal{% endblock %}
 
+{% block extra_head %}
+<link href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" rel="stylesheet">
+{% endblock %}
+
 {% block content %}
 <section class="student-page container py-4 py-md-5">
     <a class="back-link" href="{{ url_for('student.dashboard') }}">← Back to dashboard</a>
@@ -32,7 +36,20 @@
                 {% for field in (form.roll_no, form.class_stream, form.division, form.date_of_birth, form.last_attended_class, form.reason_for_leaving, form.academic_years_attended, form.stream, form.address, form.boarding_stop, form.destination, form.age, form.receipt_number, form.amount_paid, form.exam_seat_no) %}
                     <div class="mb-3 type-field">
                         {{ field.label(class="form-label fw-semibold") }}
-                        {{ field(class="form-control") }}
+                        {% if field.name == "date_of_birth" %}
+                            <div class="dob-picker-wrap">
+                                {{ field(class="form-control dob-picker", type="text", autocomplete="off", placeholder="Select your date of birth") }}
+                                <i class="bi bi-calendar3 dob-picker-icon" aria-hidden="true"></i>
+                            </div>
+                            <div class="dob-year-pills" aria-label="Jump to a year">
+                                {% for year in range(2005, 2011) %}
+                                    <button class="dob-year-pill" type="button" data-year="{{ year }}" aria-label="Show calendar for {{ year }}">{{ year }}</button>
+                                {% endfor %}
+                            </div>
+                            <div class="form-text">Valid range: 2005–2010</div>
+                        {% else %}
+                            {{ field(class="form-control") }}
+                        {% endif %}
                         {% for error in field.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
                     </div>
                 {% endfor %}
@@ -74,9 +91,29 @@
         </form>
     </div>
 </section>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
 <script>
 (function () {
     const typeSelect = document.querySelector('[name="certificate_type"]');
+    const dobInput = document.querySelector('[name="date_of_birth"]');
+    let dobPicker = null;
+    if (dobInput && window.flatpickr) {
+        dobPicker = window.flatpickr(dobInput, {
+            dateFormat: "Y-m-d",
+            altInput: true,
+            altFormat: "d F Y",
+            altInputClass: "form-control dob-picker-input",
+            minDate: "2005-01-01",
+            maxDate: "2010-12-31",
+            defaultDate: "2009-01-01",
+            disableMobile: true
+        });
+        document.querySelectorAll(".dob-year-pill").forEach(function (button) {
+            button.addEventListener("click", function () {
+                dobPicker.jumpToDate(new Date(Number(button.dataset.year), 0, 1));
+            });
+        });
+    }
     const fields = {
         BC: ["roll_no", "class_stream", "academic_year", "purpose"],
         TC: ["roll_no", "date_of_birth", "last_attended_class", "reason_for_leaving"],
