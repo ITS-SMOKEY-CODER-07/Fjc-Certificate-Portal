@@ -88,13 +88,14 @@ class SignatureBlock(Flowable):
 
     def draw(self):
         if self.signature_path and os.path.isfile(self.signature_path):
-            image_width = 42 * mm
+            sig_w = 38 * mm
+            sig_h = 14 * mm
             self.canv.drawImage(
                 self.signature_path,
-                (self.width - image_width) / 2,
-                13 * mm,
-                width=image_width,
-                height=15 * mm,
+                (self.width - sig_w) / 2,
+                7 * mm,
+                width=sig_w,
+                height=sig_h,
                 preserveAspectRatio=True,
                 anchor="c",
                 mask="auto",
