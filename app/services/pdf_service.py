@@ -35,7 +35,7 @@ MUTED = colors.HexColor("#5e6b78")
 
 
 class PassportPhotoFlowable(Flowable):
-    def __init__(self, photo_path, width=28 * mm, height=34 * mm, padding=1 * mm):
+    def __init__(self, photo_path, width=26 * mm, height=32 * mm, padding=0.8 * mm):
         super().__init__()
         self.photo_path = photo_path
         self.width = width
@@ -45,17 +45,8 @@ class PassportPhotoFlowable(Flowable):
     def draw(self):
         inner_width = self.width - (2 * self.padding)
         inner_height = self.height - (2 * self.padding)
-        dpi = 300
-        pixel_size = (
-            round(inner_width / 72 * dpi),
-            round(inner_height / 72 * dpi),
-        )
         with PillowImage.open(self.photo_path) as source:
-            fitted = ImageOps.fit(
-                ImageOps.exif_transpose(source).convert("RGB"),
-                pixel_size,
-                method=PillowImage.Resampling.LANCZOS,
-            )
+            fitted = ImageOps.exif_transpose(source).convert("RGB")
             image_buffer = io.BytesIO()
             fitted.save(image_buffer, format="PNG")
         image_buffer.seek(0)
@@ -65,18 +56,12 @@ class PassportPhotoFlowable(Flowable):
             self.padding,
             width=inner_width,
             height=inner_height,
+            preserveAspectRatio=True,
+            anchor="c",
         )
-        self.canv.setStrokeColor(MAROON)
-        self.canv.setLineWidth(1)
-        self.canv.rect(0, 0, self.width, self.height)
-        self.canv.setStrokeColor(GOLD)
+        self.canv.setStrokeColor(colors.HexColor("#d8dce0"))
         self.canv.setLineWidth(0.5)
-        self.canv.rect(
-            self.padding / 2,
-            self.padding / 2,
-            self.width - self.padding,
-            self.height - self.padding,
-        )
+        self.canv.rect(0, 0, self.width, self.height)
 
 
 class SignatureBlock(Flowable):
@@ -290,22 +275,21 @@ def generate_certificate_pdf(
 
     page_width, _page_height = A4
     usable_width = page_width - 48 * mm
-    photo_flowable = Spacer(28 * mm, 34 * mm)
-    if certificate_type in {"BC", "BP", "TC"}:
-        photo_doc = db.session.scalar(
-            select(ApplicationDocument).where(
-                ApplicationDocument.application_id == application.id,
-                ApplicationDocument.doc_type == "passport_photo",
-            )
+    photo_flowable = Spacer(26 * mm, 32 * mm)
+    photo_doc = db.session.scalar(
+        select(ApplicationDocument).where(
+            ApplicationDocument.application_id == application.id,
+            ApplicationDocument.doc_type == "passport_photo",
         )
-        if photo_doc:
-            photo_path = Path(current_app.config["APPLICATION_UPLOADS_FOLDER"]) / photo_doc.stored_filename
-            if photo_path.is_file():
-                photo_flowable = PassportPhotoFlowable(photo_path)
+    )
+    if photo_doc:
+        photo_path = Path(current_app.config["APPLICATION_UPLOADS_FOLDER"]) / photo_doc.stored_filename
+        if photo_path.is_file():
+            photo_flowable = PassportPhotoFlowable(photo_path)
 
     details_table = Table(
         table_rows,
-        colWidths=[48 * mm, usable_width - 30 * mm - 48 * mm],
+        colWidths=[48 * mm, usable_width - 48 * mm],
         hAlign="LEFT",
     )
     details_table.setStyle(
@@ -330,18 +314,6 @@ def generate_certificate_pdf(
                 ),
             ]
         )
-    )
-    details_with_photo = Table(
-        [[details_table, photo_flowable]],
-        colWidths=[usable_width - 30 * mm, 30 * mm],
-        hAlign="LEFT",
-        style=TableStyle([
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("LEFTPADDING", (0, 0), (-1, -1), 0),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-            ("TOPPADDING", (0, 0), (-1, -1), 0),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-        ]),
     )
 
     logo_path = Path(__file__).resolve().parent.parent / "static" / "images" / "des_logo.jpg"
@@ -368,26 +340,36 @@ def generate_certificate_pdf(
         "images",
         "signature.png",
     )
-    signature_column_width = usable_width / 2
+    signature_column_width = usable_width * 0.34
+    photo_column_width = usable_width * 0.22
+    right_padding_width = usable_width * 0.10
 
     signature_table = Table(
         [
             [
                 SignatureBlock(signature_path, signature_column_width, 32 * mm),
                 SignatureBlock(signature_path, signature_column_width, 32 * mm),
+                photo_flowable,
+                "",
             ],
             [
                 Paragraph("Faculty / Verifying Official", signature_style),
                 Paragraph("Principal", signature_style),
+                "",
+                "",
             ],
         ],
-        colWidths=[signature_column_width, signature_column_width],
+        colWidths=[signature_column_width, signature_column_width, photo_column_width, right_padding_width],
         rowHeights=[32 * mm, 8 * mm],
     )
     signature_table.setStyle(TableStyle([
         ("BOX", (0, 0), (-1, -1), 0.7, GOLD),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ("LEFTPADDING", (2, 0), (2, -1), 2 * mm),
+        ("RIGHTPADDING", (2, 0), (2, -1), 4 * mm),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
     ]))
 
     valid_text = valid_until.strftime("%d %B %Y") if valid_until else "Permanent / Not Applicable"
@@ -399,7 +381,7 @@ def generate_certificate_pdf(
         Paragraph(escape(certificate_title), title_style),
         Paragraph(wording.get(certificate_type, wording["BC"]).format(_safe_text(student_name)), body_style),
         Spacer(1, 2 * mm if is_leaving_certificate else 4 * mm),
-        details_with_photo,
+        details_table,
         Spacer(1, 3 * mm if is_leaving_certificate else 5 * mm),
         Paragraph(
             "Certificate ID<br/><font size='14' color='#6b1d2f'><b>{}</b></font>".format(_safe_text(certificate_id)),
@@ -444,8 +426,8 @@ def generate_certificate_pdf(
             pagesize=A4,
             leftMargin=24 * mm,
             rightMargin=24 * mm,
-            topMargin=25 * mm,
-            bottomMargin=28 * mm,
+            topMargin=22 * mm,
+            bottomMargin=24 * mm,
             title=f"{certificate_title} — {certificate_id}",
             author="Fergusson Junior College Certificate Portal",
         )
